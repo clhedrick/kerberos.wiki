@@ -1,0 +1,25 @@
+Here's a troubleshooting guide: https://www.freeipa.org/page/Troubleshooting
+
+==Starting==
+
+IPA is normally started by systemd. "systemctl start ipa"
+
+In fact it consists of several subservices, the main ones being directory service and krb5kdc. Those services shouldn't be started individually (except if one crashes or needs to be restarted for some reason), nor should systemd unit files depend upon them. The only dependency should be ipa.service.
+
+If things don't start you can see the actual start process. systemctl start ipa actually does "ipactl start." Using ipactl yourself will show you a bit more information, particularly if you do "ipactl -d start". stop and status can also be done.
+
+After a start, you won't see otpd running. It doesn't start until the first person tries to use a one-time password. I believe it is started by the DBUS mechanism.
+
+==Replication==
+
+In our configuration, the two servers keep in sync using the Directory Server's builtin LDAP replication. There are replication agreements, that control what servers update what other servers. If you look up "IPA replication" you can find documentation on it, e.g. https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Identity_Management_Guide/ipa-replica-manage.html.
+
+Note that it is possible to resync the servers. E.g. if you restart one from backup, its data will be out of date and you'll want to resync it. On the server to be reset, do "ipa-replica-manage re-initialize --from srv1.example.com", pointing to the server that will supply the data.
+
+It's worth looking at a man page for ipa-replica-manage.
+
+==Recovery==
+
+Here's a guide to restoration: https://www.freeipa.org/page/Backup_and_Restore
+
+As you can see, they recommend using VM snapshots to restore a system, and then resyncing the data.
