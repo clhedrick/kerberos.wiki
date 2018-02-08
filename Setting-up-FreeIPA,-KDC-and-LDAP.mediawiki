@@ -1,0 +1,565 @@
+Return to main: [[Kerberos]]
+
+==WARNING==
+
+(I didn't do this for krb3, because koko has been upgraded to understand aes.)
+
+Because of koko, the server has been hacked to understand the old encryption type.
+This needs to be undone when koko is fixed.
+
+/var/kerberos/krb5kdc/kdc.conf (on IPA masters):
+[realms]
+IPACLOUD.TEST = {
+supported_enctypes = aes256-cts-hmac-sha1-96:normal aes128-cts-hmac-sha1-96:normal des3-cbc-sha1:normal arcfour-hmac-md5:normal des-cbc-crc:v4
+}
+
+[***@cc21 ~]# cat 20-weak-enctypes.update
+dn: cn=$REALM,cn=kerberos,$SUFFIX
+add: krbSupportedEncSaltTypes: des-cbc-crc:v4
+
+[***@cc21 ~]# ipa-ldap-updater ./20-weak-enctypes.update
+Directory Manager password:
+
+In addition, allow_weak_cryto in krb5.conf, but I'm undoing that.
+
+==WARNING 2==
+
+The obvious installation process, documented below, ,produces a slightly invalid configuration. The default install include a CA with a self-signed cert. We followed a process to install a commercial cert for LDAP and HTTPS. It works fine, but the upgrade scripts assume that if you have a CA, your LDAP and HTTPS certs come from your own CA. The upgrade script fails in our configuration. This is only on krb1. The process for producing a replica by default doesn't copy the CA, so the replica is CA-less and doesn't have this issue. There's some reason to think that krb1 wouldn't even be able to reboot cleanly.
+
+Redhad has a fix, which it to change the certificate's nickname to the one expected by the upgrade script, Server-Cert
+
+Do certutil -L -d /etc/httpd/alias to see what the actual nickname is. It is probably not krb1-cert, but more likely the long name starting in CN-krb1.
+
+<pre>
+certutil -L -d /etc/httpd/alias -n 'krb1-cert' -a -o ~/krb1.cert
+certutil -D -d /etc/httpd/alias -n 'krb1-cert'
+certutil -A -d /etc/httpd/alias -n "Server-Cert" -t u,u,u -i ~/krb1.cert
+emacs /etc/httpd/conf.d/nss.conf
+change NSSNickname to Server-Cert
+
+certutil -d /etc/dirsrv/slapd-CS-RUTGERS-EDU/ -L -a -n 'CN=krb1.cs.rutgers.edu,OU=SAS,O="Rutgers, The State University of New Jersey",STREET=43 College Avenue,STREET=Room 226A,L=New Brunswick,ST=NJ,postalCode=08901,C=US' -o ~/krb1.cert2
+certutil -d /etc/dirsrv/slapd-CS-RUTGERS-EDU/ -D -n 'CN=krb1.cs.rutgers.edu,OU=SAS,O="Rutgers, The State University of New Jersey",STREET=43 College Avenue,STREET=Room 226A,L=New Brunswick,ST=NJ,postalCode=08901,C=US'
+certutil -A -d /etc/dirsrv/slapd-CS-RUTGERS-EDU/ -n "Server-Cert" -t u,u,u -i ~/krb1.cert2
+
+emacs /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif
+change nsSSLPersonalitySSL to Server-Cert
+</pre>
+
+You should also remove the requests to update the original certificates:
+
+<pre>
+getcert list -d /etc/dirsrv/slapd-CS-RUTGERS-EDU -n Server-Cert
+; find requestid 20171002175930 in output
+getcert stop-tracking -i 20171002175930
+
+getcert list -d /etc/httpd/alias/ -n Server-Cert
+getcert stop-tracking -i 20171002175931
+</pre>
+
+Somehow in the process of doing all this I had lost a symlink
+<pre>
+mkdir /etc/systemd/system/pki-tomcatd.target.wants
+ln -s /lib/systemd/system/pki-tomcatd@.service /etc/systemd/system/pki-tomcatd.target.wants/pki-tomcatd@pki-tomcat.service
+</pre>
+
+In one try I also messed up permissions. To restore.
+<pre>
+cd /etc/httpd/alias
+chgrp apache *.db
+chgrp apache kra-agent.pem
+chgrp apache pwdfile.txt
+chmod 660 pwdfile.txt
+</pre>
+
+====Other issues====
+
+In that state you can restart and upgrade. But attempts to install a replica failed. So the section on setting up a backup server.
+
+==Intro==
+
+It includes an MIT Kerberos KDC with a plugin for two factor authentication (free clients), LDAP, and a web GUI. It has a DNS component available, which allows for easy setup of new clients including putting them into DNS. I haven't turned on DNS.
+
+Currently the goal is to use this as a KDC. Users and groups are synchronized from a file built from the NIS maps. It's the same file used to maintain users and groups on the Netapp. It is not currently a goal to replace NIS with LDAP, but that's a direction we may want to move. The infrastructure is all there.
+
+Two-factor authentication only works for Centos 7 (maybe 6). However if you get a TGT under Centos 7 you can ssh to any system that supports Kerberos, and your tickets will work there.
+
+The package also includes sssd, a daemon designed to support for PAM and nsswitch. We may want to use it, but the server can be used with pam_krb5 and nss_ldap. The main issue with not using sssd is support for one-time passwords, but there are solutions to that.
+
+==FIREWALL==
+
+By default LCSR allows ssh from within Rutgers. The default rules are at /etc/sysconfig/iptables. 
+
+I suggest starting with iptables narrowed a bit. Here's what I started with as the main rule set in /etc/sysconfig/iptables
+
+<pre>
+-A INPUT  -s 128.6.26.0/24 -p tcp -m tcp --dport 22 -j ACCEPT 
+-A INPUT  -s 128.6.4.9 -p tcp -m tcp -j ACCEPT 
+-A INPUT  -p tcp -m tcp --dport 22 -j DROP 
+</pre>
+The second rule allows all access from the primary server
+
+Now for full setup:
+
+The firewall loads from /etc/sysconfig/iptables. Here are my current rules: [[rules]]
+
+This uses two ipsets:
+* lcsr - all Kerberos clients
+* staff - staff systems, current just 128.6.26
+
+ipsets are not installed by default. This will show how to use them:
+
+<pre>
+yum install ipset
+yum install ipset-service
+systemctl start ipset
+systemctl enable ipset
+ipset create staff hash:ip
+ipset create lcsr hash:ip
+ipset add staff 128.6.26.0/24
+</pre>
+"service ipset save" will persist the definitions. 
+
+I run a script every 10 min that updates lcsr to include all hosts in the database. On the primary a 10 min delay may not be acceptable,
+but on the backup I think it normally will be.
+
+==FREEIPA==
+
+Make sure ntp is working. We've had issues with it. I'm currently using just ntp.rutgers.edu.
+
+to get enough entropy. otherwise install is very slow
+<pre>
+sudo yum install -y haveged
+sudo systemctl start haveged.service
+
+yum install freeipa-server
+
+ipa-server-install.
+defaults work
+
+no DNS
+
+realm CS.RUTGERS.EDU [upper case]
+password for both dir server and kdc is the same, but is not in this file for obvious reasons
+</pre>
+
+You should probably kinit as admin
+then create a user for yourself
+<pre>
+ipa user-add --uid=1003 hedrick
+then 
+ipa passwd hedrick
+with temp password (you'll have to change it)
+now kdestroy
+then kinit as yourself and change your password
+</pre>
+
+login to the web page, pick your own page
+
+I suggest creating something like hedrick.admin
+Kinit as admin, then do 
+<pre>
+ipa group-add-member admins --users=YOU.admin
+</pre>
+You'll want to require 2FA, which is a checkbox in the GUI. Adding someone to the admins group makes them an admin, with the same access as admin. I recommend not using the actual admin once you've done that setup.
+
+Once 2FA is set, until I come up with a better approach, you can kinit in the following weird way:
+<pre>
+klist - if you don't have a ticket do kinit as a non-2FA user
+copy the cache name, e.g. KEYRING:persistent:1003:krb_ccache_ZZarlR1
+kinit -T KEYRING:persistent:1003:krb_ccache_ZZarlR1 YOU.admin
+type your password following by the one time token on the same line immediately after the password
+</pre>
+
+The -T is needed because where there's 2FA, the password has to be sent in the clear. The normal Kerberos protocol won't work except with simple passwords. To secure that, you need a credentials cache. The credential in the cache is used to do encryption. The credentials don't have to be yours; they just have to be valid. Hence the approach above has you login as your non-admin user and use the credentials cache to armor the request for your admin login. I will set up a better approach shortly.
+
+* Logout of admin and login with your admin account
+* pick authenticatin, OTP tokens
+* Create a new one and do add and edit. That will show the QR code.
+*Install freeotp on your phone and scan the token. At the top of the app there's an icon  that looks like a QR code. Pick it and point the camera at the screen
+* Now go back to your .admin entry and set the box to require TFA. I actually had to go back  in as admin to do that. Not sure why.
+*freeotp has an issue. Sometimes you have to kill it and restart it to get it to display a code
+
+for feeds to work we have to be able to dump all users. Create a user scripts.admin. 
+give it user-admin role (this is in the gui)
+<pre>
+ipa user-add or ipa user-mod --random, then ipa-getkeytab
+Put a keytab in /etc/scripts.keytab. 
+in kadmin.local:  modprinc -pwexpire 2030-01-01 scripts.admin
+verify you can do kinit -k -t /etc/scripts.keytab scripts.admin
+</pre>
+that's the way we'll do things in scripts
+now make sure it can list all of our users:
+<pre>
+ipa user-mod --setattr=nsLookThroughLimit=100000 --setattr=nssizelimit=100000 --setattr=nstimelimit=100000 scripts.admin
+</pre>
+but had to go into GUI and set search limit to 100000 also.
+As user admin, this user can manage users, but it's not a full admin
+
+* In gui, IPA Server, RBAC, pull down choose permissino and System: Modify Users
+*  Under effective attributes add gidnumber, uidnumber, homedirectory
+*  The UI is marginal. Check the result by doing as admin
+*   ipa permission-show 'System: Modify Users'
+*   Should see "Included attributes: gidnumber, uidnumber, homedirectory"
+
+ipa permission-mod should do this, but I couldn't make it work for more than one attribute
+This is needed for the feed script to be able to update all properties. I'm running it as
+User Administrator, not Admin
+
+turn off creation of private groups, because they conflict with normal ones
+if you don't do that, the system will create a private group for every
+user. But you can't see it in a normal group listing, and you can't delete
+it without deleting the user, so nis sync won't work
+
+<pre>
+ipa-managed-entries -e "UPG Definition" disable
+ipa-managed-entries -e "NGP Definition" disable
+systemctl restart dirsrv.target
+</pre>
+To get a high expiration time you have to hack on ldap.
+
+<pre>
+ldapmodify -x -D "uid=admin,cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu" -W -f ~/mod
+with admin password
+Here is ~/mod for a year. 
+</pre>
+
+Also need to change the property in the GUI for kerberos ticket policy. In Policy, 
+Kerberos ticket pokicy. (This may not be needed after the ldap change.)
+
+And the he renew time in /var/kerberos/krb5kdc/kdc.conf.  the renewtime in the client's krb5.conf
+is a default, which kinit can override. Also individual users can be set in the GUI or LDAP.
+There's already a renewtime in the CS.RUTGERS.EDU section. Just change it to 365d.
+
+I'd restart the server. systemctl restart krb5kdc
+
+<pre>
+dn: krbPrincipalName=K/M@CS.RUTGERS.EDU,cn=CS.RUTGERS.EDU,cn=kerberos,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+replace: krbMaxRenewableAge
+krbMaxRenewableAge: 31536000
+-
+
+dn: krbPrincipalName=krbtgt/CS.RUTGERS.EDU@CS.RUTGERS.EDU,cn=CS.RUTGERS.EDU,cn=kerberos,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+replace: krbMaxRenewableAge
+krbMaxRenewableAge: 31536000
+-
+
+dn: cn=CS.RUTGERS.EDU,cn=kerberos,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+replace: krbMaxRenewableAge
+krbMaxRenewableAge: 31536000
+-
+</pre>
+
+Note that tickets by default aren't renewable. The defaults are set in the libdefaults
+section of /etc/krb5.conf. I'd be incline to set 
+<pre>
+ ticket_lifetime = 24h
+ renew_lifetime = 365d
+</pre>
+though on the server side that has no effect other than for command line users on the server
+itself.
+
+In Policy / Password policies
+
+Default password lifetine is 90 days. Current opinion says expiring passwords isn't useful, 
+so I'm setting it to 18250 days, which is 50 years. I believe numbers larger than that
+won't work, though I haven't tried it.
+
+Currently there's a minimum change time of 1 hour. I'm not sure this is needed, but I'm
+not currently changing it. The default is not to keep password history so you can change
+a password to what it was before. Since I'm disabling expiration, there's no reason to change.
+
+Follwing are the same as University policies, stricter than the freeipa defaults
+* 3 character classes
+* min length 10
+
+Following are ipa default, but different from University:
+* max failures 6 in 60 sec
+* lockout 10 min
+
+The University uses 50 failures with a longer lockout. They're concerned about mail readers
+that check in automatically failing after a forced password change and locking the user
+out permanently. We're not doign mail and we're not forcing password changes, so for the
+moment I'm leaving the defaults here.
+
+New passwords are set to expire immediately. That applies to accounts created with
+ipa user-add. We'll be activating by a web app, so I'm not sure this is an issue.
+I've created lots of users by sync from NIS, with the same password, so I really do want
+to force a change if one of them manages to login.
+
+In /etc/sysconfig/network, comment out the domain name entry. We don't need NIS, and it confuses scripts.
+
+To allow us to add the "host" and various date attribute to users and groups:
+<pre>
+ipa config-mod --addattr=ipaUserObjectClasses=hostObject
+ipa config-mod --addattr=ipaGroupObjectClasses=hostObject
+ipa config-mod --addattr=ipaGroupObjectClasses=request
+ipa permission-mod "System: Read User Standard Attributes" --includedattrs=host
+ipa permission-mod "System: Read Groups" --includedattrs=host --includedattrs=dateOfCreate --includedattrs=dateOfModify
+ipa permission-mod "System: Modify Groups" --includedattrs=host --includedattrs=dateOfCreate --includedattrs=dateOfModify
+ipa permission-mod "System: Modify Users" --includedattrs=host
+</pre>
+Unfortunately you still have to add the object to existing users or groups, though new ones get it, e.g.
+<pre>
+ipa group-mod ipausers --addattr=objectclass=hostobject
+</pre>
+You can then add the host to entries:
+<pre>
+ipa group-mod ipausers --addattr=host=ilab
+</pre>
+Normally the objectclass will be added when the user or group is created
+
+Similarly, needed to add csRutgersEduPerson, put this in addattr
+<pre>
+dn: cn=schema
+changetype: modify
+add: attributetypes
+attributeTypes: ( 1.3.6.1.4.1.10962.2.4.2 NAME 'csRutgersEduCredservKeytab' DE
+ SC 'Encoded keytab for credserv' SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 X-ORIGI
+ N ( 'cs.rutgers.edu' 'user defined' ) )
+attributeTypes: ( 1.3.6.1.4.1.10962.2.4.1 NAME 'csRutgersEduCredservRule' DESC
+  'Authorization for credserv' SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 X-ORIGIN (
+  'cs.rutgers.edu' 'user defined' ) )
+-
+add: objectclasses
+objectClasses: ( 1.3.6.1.4.1.10962.2.4.3 NAME 'csRutgersEduPerson' SUP top AUX
+ ILIARY MAY ( csRutgersEduCredservRule $ csRutgersEduCredservKeytab ) X-ORIGIN
+  ( 'cs.rutgers.edu' 'user defined' ) )
+
+</pre>
+ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f addattr
+<pre>
+ipa config-mod --addattr=ipaUserObjectClasses=csRutgersEduPerson
+</pre>
+fails for some reason, so do ldapmodify on this:
+<pre>
+dn: cn=ipaConfig,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:ipaUserObjectClasses
+ipaUserObjectClasses:csRutgersEduPerson
+
+</pre>
+If there are existing users, need to add the objectclass to them. This objectclass is needed for credserv.
+
+In GUI, 
+* Add Permission Rutgers Write Credserv Attributes, which gives all on csRutgersEduCredservRule and csRutgersEduCredservKeytab.
+* Add Privildge Rutgers Credserv Data Management with that permission
+* Add Role Rutgers Credserv Service with that privilege
+* Add credserv/krb1.cs.rutgers.edu to that role; also krb2 when it's created
+
+Setting up IPA installs sssd. You'll want to check authentication and nsswitch.conf afterwards.
+* I suggest leaving pam with both ldap and sss enabled. If you loving with your kerberos password you'll get a Kerberos ticket. That's preferred. But ldap pointing to ldap.rutgers.edu will give you a backup way in if the iPad server is down.
+* I suggest setting nsswitch.conf so password, shadow and group is just "files." That way only users in /etc/passwd can actually login.
+
+To allow users in group group-manager to create and modify groups: use these files with ldapmodify:
+
+<pre>
+dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targattrfilters="add=objectClass:(|(objectClass=groupOfNames)(objectclas
+ s=top)(objectclass=posixgroup)(objectclass=ipausergroup)(objectclass=ipaobjec
+ t)(objectclass=nestedGroup)(objectclass=hostobject)(objectclass=request))") (target="ldap:///cn=gr
+ oups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Create Group";
+ allow (read,search,add) (groupdn="ldap:///cn=group-manager,cn=groups,cn=accou
+ nts,dc=cs,dc=rutgers,dc=edu"); )
+
+dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||host||businesscategory||dateOfCreate||dateOfModify")
+ (target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Modify Own Group"; 
+ allow (all) (userattr="creatorsName#USERDN" or userattr="owner#USERDN"); )
+
+dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targetfilter=(objectClass=groupOfNames))(targetattr="creatorsName")
+ (target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Read creator of Own Group"; 
+ allow (read, search) (userattr="creatorsName#USERDN" or userattr="owner#USERDN"); )
+
+dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targetfilter=(objectClass=groupOfNames))(target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Delete Own Group"; allow (delete) (userattr="creatorsName#USERDN" or userattr="owner#USERDN"); )
+
+</pre>
+
+The first ACI allows anyone in group group-manager to read, search or add items under cn=groups, with objectclass limited to those shown (those used for groups). Without the targattrfilters constraint, they could create users. It's the object class, not the location of an entry in the tree that defines whether it's a user, a group, or something else.
+
+The second ACI allows the person who created the group, or anyone listed as a owner to change member, owner, host or businesscategory attributes. Note that businesscategory=login is used to define something as a login group, so that needs to be controlled. If you decide to let anyone create a group, you'll need an aci that limits who can change the businesscategory, or anyone could let anyone login.
+
+The third ACI allows the creator or owner to see the creator attribute, which is needed to do searches. It's not normally visible.
+
+The fourth ACI allows the creator or owner to delete the group. Note that if they do so they will receive a spurious error message from ipa group-del. That's because it will try to delete any Kerberos group policy for the group. There won't be any, but the attempt will fail. It's harmless.
+
+Any DN that needs to see all users will need an increased search limit. E.g. the account cleanup tool will need this. I'm using wordpress.cs.rutgers.edu for testing so
+<pre>
+ipa host-mod wordpress.cs.rutgers.edu --setattr=nsLookThroughLimit=-1
+ipa host-mod wordpress.cs.rutgers.edu --setattr=nsSizeLimit=-1
+</pre>
+
+To allow scripts.admin to read who has tokens, use this with ldapmodify:
+<pre>
+dn: cn=otp,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (target="ldap:///cn=otp,dc=cs,dc=rutgers,dc=edu")(targetattr="managedBy||
+ ipatokenUniqueID||ipatokenOwner||objectclass")(targetfilter = "objectclass=ip
+ atoken")   (version 3.0; acl "read token"; allow (read,search,compare) groupd
+ n="ldap:///cn=User Administrator,cn=roles,cn=accounts,dc=cs,dc=rutgers,dc=edu
+ ";)
+</pre>
+
+I was unable to get the permissions system to do this.
+
+===pw quality rules===
+See [[Setting up pw quality check]]
+
+== Services ==
+
+===Credserv===
+
+Run credserv. 
+
+I'm assuming you've already added the attributes csRutgersEduCredservRule and csRutgersEduCredservKeytab. That only has to be done on one server. New servers inherit it.
+
+It authenticates as a Kerberos service, so it needs a service principal. That goes in /etc/krb5.keytab, per instructions below.
+
+<pre>
+ipa service-add credserv/krb1.cs.rutgers.edu
+ipa-getkeytab -p credserv/krb1.cs.rutgers.edu -k /etc/krb5.keytab
+ipa role-add-member "Rutgers Credserv Service" --services=credserv/krb1.cs.rutgers.edu
+</pre>
+
+This assumes that the role Rutgers Credserv Service already exists. If not, see the man page for credserv for host to create it. It has permission to read and write csRutgersEduCredservRule and csRutgersEduCredservKeytab.
+
+Also need /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab. They are created from anonymous.user and krbtgt/CS.RUTGERS.EDU. The second file is very security-sensitive. It should never go anyplace other than the KDCs.
+
+I extracted those keytables using kadmin.local, the ktadd command. Make very sure to use the -norandkey option, or it will change the keys. That will disable the whole system, and won't be easy to restore. I'd copy them from an existing server, and on the first server do this before going into production.
+
+Here's the section in krb5.conf for it:
+<pre>
+[appdefaults]
+  credserv= {
+    impersonate=/etc/krb5.tgt.keytab
+    admingroup=admins
+    ldapurl=ldaps://krb2.cs.rutgers.edu,ldaps://krb1.cs.rutgers.edu
+    ldapbase=cn=accounts,dc=cs,dc=rutgers,dc=edu
+  }
+</pre>
+impersonate points to a key table for the TGT. Without impersonate it will use keytables for users stored in ldap. Impersonate is necessary if you need to support users with two-factor authentication. Using key tables is kind of a hack, but the impersonate code was added later.
+
+admingroup is a group for people who can look at and change other users' data. I'm using admins, which is a group that all the admins belong to. If you want to delegate this to other users, you can use a different group.
+
+ldapurl should point to the local server. I'm not sure whether adding a second server is actually a good idea.
+
+ldapbase is the base for your users' information.
+
+== Commercial cert ==
+
+When you set up IPA it will generate its own certificate. It will be used for both ldap and http. A CA cert goes into /etc/ipa/ca.cert. 
+
+In the long run you want to use a commercial certificate. I got back from the certificate people a key, a cert, and a CA chain. Installing them was a hair-raising experience.
+
+Note that on the backup, the intermediates are already there, because they're copied from the primary. Hence you can go directly to ipa-server-certinstall. This is probably true for renewal as well.
+
+* Before you can install the actual cert, you need to install all the CA certificates for the chain.
+* Take apart the intermediate certificates. If you look at the file you'll see it has 3 obvious sections.
+* Use openssl x509 --in FILE --text to look at them
+* Starting at the top level, install each one using 
+<pre>
+ipa-cacert-manage -p PASSWORD -n NICKNAME -t C,, install FILE
+; PASSWORD is the admin password for the system. 
+; NICKNAME is a word you pick to identify the CA. 
+; FILE is the file with the data
+</pre>
+* ipa-certupdate  ; this actually updates the CA database with the new certs
+* ipa-server-certinstall -w -d mysite.key mysite.crt,  i.e. the files with the key and the actual cert for this system
+* systemctl restart httpd.service
+
+This will probably fail. In /etc/httpd/conf.d/nss.conf, it adds a line like
+<pre>
+NSSNickname "CN=krb1.cs.rutgers.edu,OU=SAS,O="Rutgers, The State University of New Jersey",STREET=43 College Avenue,STREET=\
+Room 226A,L=New Brunswick,ST=NJ,postalCode=08901,C=US"    
+</pre>
+Unfortunately this is a syntax error. To fix it, add \ before the "'s inside the string.
+
+Make sure you can restart httpd.service cleanly. I do *not* recommend rebooting the system until that's fixed.
+
+Now 
+<pre>
+systemctl restart dirsrv@CS-RUTGERS-EDU.service
+</pre>
+
+At this point, in an ideal world, you're done. However I found that after doing this the system would no longer come up after reboot. After about 10 min it will come up, but
+<pre>
+systemctl -a
+</pre>
+will show several services failed. It may also come up without the firewall on, which is a concern.
+
+There appears to be a race condition between dbus and polkit. I fixed it by editing /usr/lib/systemd/system/dbus.service and adding a line:
+<pre>
+ExecStartPre=/bin/sleep 2
+ExecStart=/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation
+ExecReload=/bin/dbus-send --print-reply --system --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.Reloa\
+</pre>
+The first (with sleep) is what I added. At that point the system should come up.
+
+This appears to be a known issue with how systemd interacts with the dbus. It's been fixed upstream, but it may be a while before we see it.
+
+== Setting up to update iptables ==
+
+There's a cron job, /usr/local/scripts/hosts2fw/update
+<pre>
+#!/bin/sh
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export KRB5CCNAME=KEYRING:persistent:0:hosts2fw
+kinit -k -t /etc/scripts.keytab scripts.admin@CS.RUTGERS.EDU
+
+ipa host-find | grep "Host name:" | awk 'BEGIN{FS=":"}{gsub(" ", "", $2); print 
+"[" $2 "]"}' | xargs -L 1 ipset add lcsr -exist
+service ipset save
+
+kdestroy
+</pre>
+It runs every 10 min from cron. However for ansible there are times when we need to do it immediately. I've added a user "useradd syncipt -u 990 -g 990" to run it. The user's shell is /home/syncipt/update. In that user's home directory we have
+
+.k5login
+<pre>
+enroll/config.lcsr.rutgers.edu@CS.RUTGERS.EDU
+</pre>
+
+update
+<pre>
+#!/bin/sh
+sudo /usr/local/scripts/hosts2fw/update
+</pre>
+
+/etc/sudoers.d/syncipt
+<pre>
+syncipt ALL=NOPASSWD:/usr/local/scripts/hosts2fw/update
+</pre>
+
+and in /etc/ssh/sshd_config before the other match block
+<pre>
+match user syncipt
+AuthenticationMethods gssapi-with-mic
+</pre>
+
+This allows the sync to be triggered by principal enroll/config.lcsr.rutgers.edu@CS.RUTGERS.EDU
+
+== TODO ==
+
+Immediate
+
+* Document how to set up client to use both servers, and test backup
+
+Later
+
+* Optimize hosts2fw script to not re-add all hosts
+* Clean up nightly dumps of LDAP data
+* Create script to add hosts
