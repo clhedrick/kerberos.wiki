@@ -1,0 +1,54 @@
+Back to [[Setting up FreeIPA, KDC and LDAP]]
+
+=Password quality rules=
+
+I'm using https://www.eyrie.org/~eagle/software/krb5-strength/krb5-strength.html
+
+* install source
+* ./configure
+* ./make
+* yum install perl-DBI perl-DBD-SQLite
+* for test script, also do yum install perl-File-Slurp perl-Test-MinimumVersion perl-Test-Pod perl-Test-Perl-Critic perl-Test-Spelling
+* make check-local    runs tests
+
+To install:
+* cp ./plugin/.libs/strength.so /usr/local/libexec/
+* cp database /usr/local/etc/strengthcheck.sqlite
+* The default password policy requires multiple character classes, and has a minimum password life of an hour. Change to one class and minimum of zero. Testing is very painful with a wait between changes, and I don't quite see why that policy would be needed.
+
+To setup the databases:
+* got a long list of words from weakpass, merged with /usr/share/dict/words, result in /usr/share/dict/words-crack
+* tools/krb5-strength-wordlist -s database /usr/share/dict/words
+* cp database /usr/local/etc
+* cracklib/mkdict /usr/share/dict/words-crack | packer. This puts its output into /usr/share/cracklib
+
+hmm.... the actual sqlite database is built using tools in kerberos/accounts/src/main/database/. See README there. Not sure how much of above is actuallly done.
+
+Restart krb5kdc and kadmin (after also editing krb5.conf)
+
+To install on a new server you need	
+* /usr/local/libexec/strength.so
+* /usr/local/etc/strengthcheck.sqlite
+* /usr/share/dict/words-crack
+* /usr/share/dict/words.*
+
+I'm not touching /usr/share/dict/words.
+
+In krb5.conf
+<pre>
+[appdefaults]
+  krb5-strength = {
+    password_dictionary        = /usr/share/cracklib/pw_dict
+    password_dictionary_sqlite = /usr/local/etc/strengthcheck.sqlite
+  }
+
+[plugins]
+  pwqual = {
+    module = strength:/usr/local/libexec/strength.so
+    disable = dict
+ }
+</pre>
+
+There appears to be a bug in the plugin. Despite documentation,
+you have to use cracklib, and it seems to ignore the password_dictionary
+spec in krb5.conf.
