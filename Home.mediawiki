@@ -38,4 +38,3 @@ sssd on machines that have it, otherwise nscd.
 Policies need to be chosen carefully to support our goals. In particular, Kerberos policies need to be adjusted. I'm using a nearly infinite renew time, to support very long sessions. We continue to use the default credential expiration of a day.
 
 However we run rpc.gssd with an option that causes it to recheck credentials every 10 min. What happens is when someone logs out, renewd kills their credentials. The next 10 min activation of rpc.gssd will then kill their NFS session.
-
