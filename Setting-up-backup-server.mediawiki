@@ -1,0 +1,174 @@
+Return to main: [[Kerberos]]
+
+Please see the firewall section for the primary server. Setup should be the same. I recommend setting up the firewall before putting any data on the system.
+
+Make sure ntp is working. We've had issues with it. I'm currently using just ntp.rutgers.edu
+
+First install it as a client, then upgrade to server. You'll need the password to admin, as it will prompt for an admin user and password. For a replica without the CA software use the following:
+
+<pre>
+ipa-client-install 
+ipa-replica-install
+</pre>
+We currently don't need any arguments to ipa-client-install, because it can find the servers from DNS.
+
+Note that this will create a certificate in the self-signed cs.rutgers.edu domain. You'll need to upgrade that later.
+
+==With commercial certs==
+
+Once the servers get commercial certs, it's challenging. It should work OK if the whole installation is CA-less. But with krb1 getting the default install and then later commercial certs, the CA is in a weird state.
+
+When I went to install krb3 I found that I could only install it CA-less, and only after telling krb1 that it isn't a CA.
+
+On krb1
+<pre>
+dn: cn=CA,cn=krb1.cs.rutgers.edu,cn=masters,cn=ipa,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+delete:ipaConfigString
+ipaConfigString: enabledService
+ipaConfigString: caRenewalMaster
+</pre>
+
+Then create the host with ipa host-add, and do 
+<pre>
+ipa-client-install
+ipa-replica-install --dirsrv-cert-file combined --dirsrv-cert-file krb3_cs_rutgers_edu.key --http-cert-file combined --http-cert-file krb3_cs_rutgers_edu.key --no-pkinit
+</pre>
+It will prompt for encryption strings. Our key isn't encrypted. I think those are because it stores them encrypted, so it's a string they use to encrypt the key. But really, I can't tell whether they used it at all. I used a random password generation program to generate the strings.
+
+At one point I also needed the kerberos admin password. Our admin is under constant attack, so it's always locked out. I did
+<pre>
+ipa pwpolicy-mod --maxfail=10000
+</pre>
+to unlock it. Just doing user-unlock doesn't help, because it gets locked instantly. Normally you can use other users that are in the admins group, but for the setup it seems you need the actual admin. 
+
+Don't forget to set it back to 10 afterwards. And also reverse the ldap change to remove the CA.
+
+When things are stable make sure the topology is complete. Use "ipa topologysegment-find domain." Note that the new replica only syncs from the system tht provided the data. You'll generally want to sync from more than one other server, so you'll want to add an additional link with "ipa topologysegment-add domain". If you have up to 4 servers, they should each talk to all the others. For more, they have recommended patterns. They recommend a minimum of 3 servers for an installation.
+
+Do "tail -f /var/log/messages" on all the servers to make sure there are no errors, and "ipa-replica-manage -v krb1.cs.rutgers.edu" for all the servers to make sure all the links are synchronizing.
+
+==Issues==
+
+I had big trouble getting this set up. The first attempt failed because I didn't disable the CA service on krb1 as described above. It's really hard to back out and make everything consistent.
+
+This section says what I did. But in the end I abandoned it, and started again with a new hostname. "ipa-server-install --unintall" with "ipa server-del" on one of the other servers ought to undo the install, but after I got everything working there were replication errors. A closer look showed that somehow I ended up with replication conflicts during one of the reinstalls, probably because the uninstall didn't work completely. I couldn't find any way to get rid of the errors.
+
+So you're probably best to look at the next section "Second try"
+
+They tell you to do on the new server
+<pre>
+/usr/sbin/ipa-server-install --uninstall
+</pre>
+But that's only half of it. You really want to do on one of the existing servers
+<pre>
+ipa server-del NAME
+</pre>
+Then I suggest doing "ldapsearch -Y GSSAPI objectclass=* > file" and with "-b cn=config". Find all occurrences of the hostname and kill them.
+
+Once I got things set up, replication wasn't working. Permissons failures. In one server there were two different entries for the server, the right one and krbprincipalname=ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU+nsuniqueid=4790f7b7-aaa811e7-ad119c46-d8db1fba,cn=services,cn=accounts,dc=cs,dc=rutgers,dc=edu. But that entry actually had all the data. I deleted krbprincipalname=ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU and did
+<pre>
+dn: krbprincipalname=ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU+nsuniqueid=4790f7b7-aaa811e7-ad119c46-d8db1fba,cn=service
+s,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modrdn
+newrdn: krbprincipalname=ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU
+deleteoldrdn: 0
+</pre>
+Even so, the principal wasn't in the list of authorized replication managers, so I had to do
+<pre>
+dn: cn=replication managers,cn=sysaccounts,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:member
+member: krbprincipalname=ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU,cn=services,cn=accounts,dc=cs,dc=rutgers,dc=edu
+</pre>
+
+This whole process isn't for the faint in heart.
+
+You want to do "ipa-replica-manage -v list krb3.cs.rutgers.edu" to list replication from the point of view of krb3. Do it for all 3 servers. Make sure the links all work. If you have to fix permissions, you may want to do on the new server
+<pre>
+ipa-replica-manage re-initialize --from krb1.cs.rutgers.edu
+</pre>
+to make sure they are in sync
+
+==Second try==
+
+The second try worked. it used a new hostname, and temporarily set krb1 to look like it's not a CA server, as noted above.
+
+However a few things set up on krb4 didn't replicate to the krb1 and krb2. There were enough issues that I did a full comparison of dumps from krb1 and krb4. Use "/sbin/ipa-backup --online --data" to dump the data, untar the tar file, and look at CS-RUTGERS-EDU-userRoot.ldif. I used ldifsort.pl and ldifdiff.pl to compare the versions from krb1 and krb4, together with an awk script that normalizes entries. So I did a full comparison of ldif files (from a backup). I found three things:
+
+<pre>
+dn: cn=krb4.cs.rutgers.edu,cn=masters,cn=ipa,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:objectclass
+objectClass: nsContainer
+objectClass: ipaReplTopoManagedServer
+objectClass: ipaConfigObject
+objectClass: ipaSupportedDomainLevelConfig
+-
+add:ipaReplTopoManagedSuffix
+ipaReplTopoManagedSuffix: dc=cs,dc=rutgers,dc=edu
+-
+add:ipaMinDomainLevel
+ipaMinDomainLevel: 0
+-
+add:ipaMaxDomainLevel
+ipaMaxDomainLevel: 1
+
+
+dn: cn=ipa-http-delegation,cn=s4u2proxy,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:memberprincipal
+memberPrincipal: HTTP/krb4.cs.rutgers.edu@CS.RUTGERS.EDU
+
+
+dn: cn=ipa-ldap-delegation-targets,cn=s4u2proxy,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:memberprincipal
+memberPrincipal: ldap/krb4.cs.rutgers.edu@CS.RUTGERS.EDU
+
+</pre>
+Perhaps a cleaner solution would have been to reinit the other two from krb4, but I wasn't sure that was safe.
+
+In addition to this, "ipa topologysegment-find domain" showed that the link to krb4 was one-way. I later realized that the repliction agreement was actually there, so it was just the topology property that was wrong. I could have fixed it to changing the attribute from left-to-right to both, using ldapmodify. What I did was to delete the topology segement and put it back. But that ended up with two replication agreements from krb2 to krb4. So I deleted the topology segment, then manually deleted "cn=meTokrb4.cs.rutgers.edu,cn=replica,cn=dc\3Dcs\2Cdc\3Drutgers\2Cdc\3Dedu,cn=mapping tree,cn=config
+changetype:delete" and added back the topology segment.
+
+It's worth noting that reiniting ldap won't fix issues with replication, because only the user database is synced. Replication agreements are in cn=config. In theory deleting the topology segment and putting it back will fix a lot of issues, but not all of them.
+
+==Diagnosing permission failures==
+
+First, make sure the directory server principals are recognized by the others. E.g. on krb3
+<pre>
+kinit -k -t /etc/dirsrv/ds.keytab ldap/krb3.cs.rutgers.edu@CS.RUTGERS.EDU
+</pre>
+Now do
+<pre>
+ldapsearch -Y GSSAPI -h krb1.cs.rutgers.edu uid=hedrick
+</pre>
+for both krb1 and 2, to make sure authentiction works. I'd do that on all servers to all servers. If it's working, then the other thing to check is that the principals are in the group "cn=replication managers,cn=sysaccounts,cn=etc,dc=cs,dc=rutgers,dc=edu".
+<pre>
+ldapsearch -Y GSSAPI cn="replication managers"
+</pre>
+If the data isn't syncing you may want to do that on all servers.
+
+== Finishing ==
+
+There are a few changes that have to be done on each server, because they don't replicate.
+
+* One is described in  [[note on password changes]]
+* Look in  [[Setting up FreeIPA, KDC and LDAP]] for two changes to kdc.conf
+
+Install Credserv, and move to a commercial cert, as in the primary. 
+
+Use krb5.conf from another server, adjusting hostnames.
+
+Install password quality plugin. There's a separate page on that.
+
+There's various changes for ssh, etc, that are really CS dept specific.
+* take sshd from existing server
+* copy crontab
+* /etc/sudoers.d/lcsr
+* set up /etc/logrotate.d/krb5kdc
+* ntp
+
+
+Look in [[Setting up FreeIPA, KDC and LDAP]] for setup of syncipt user with forced command to rebuild iptables
