@@ -34,6 +34,8 @@ The first is understood by Heimdal as forcing tcp. The second by MIT together wi
 
 The server's actual hostname has to be made an alias of localhost in /etc/hosts.
 
+However rather than forwarding port 88, we're now using the proxy. That works with the Macports kerberos and ssh. /opt/local/etc/krb5.conf needs "    kdc = https://services.cs.rutgers.edu/KdcProxy"
+
 The mount is then
 
 sudo mount -o nocallback,vers=4,sec=krb5,proto=tcp,port=2049 c217-nfs.cs.rutgers.edu:/home /mnt
