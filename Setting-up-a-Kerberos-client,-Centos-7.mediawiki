@@ -29,9 +29,10 @@ Without 2 factor:
 
 In sshd_config:
 <pre>
-GSSAPIAuthentication yes, but that seems to be set by default
-GSSAPICleanupCredentials yes, officially. I think that's open to debate
+GSSAPIAuthentication yes
+GSSAPICleanupCredentials no
 </pre>
+The default is GSSAPICleanupCredentials yes. I prefer no. Credentials are often stored in the KEYRING, and are sometimes share by multiple sessions. If you clean up at logout and there's still another session active, it can lose its credentials. Renewd will remove credentials when there's no longer anything left that uses them.
 
 in ssh_config
 <pre>
@@ -95,7 +96,7 @@ It's cleaner to use sssd for authentication. It handles this stuff in a daemon t
 
 == SERVICES AND PROGRAMS==
 
-There is a tar file kerberos.tar in the git build area that has all the necessary files and man pages. Current this is c217:~hedrick/kerberos.
+There is a tar file kerberos.tar in the git build area that has all the necessary files and man pages. Current this is c217:~hedrick/kerberos. However we're now using ansible to set up systems. So these instructions may not be entirely up to date.
 
 Please copy the following from a machine that's been set up:
 
