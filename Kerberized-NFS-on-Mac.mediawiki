@@ -21,24 +21,19 @@ I think it's OK to let users mount our file servers from a Mac using Kerberos.
 
 I was able to do a mount from home through
 
-ssh -L8000:krb1.cs.rutgers.edu:88 -L2049:c217-nfs.cs.rutgers.edu:2049 hedrick@heidelberg.cs.rutgers.edu
+ssh -L2049:c217-nfs.cs.rutgers.edu:2049 hedrick@heidelberg.cs.rutgers.edu
 
-krb5.conf has to list
+We have the Kerberos web proxy set up, so ssh only has to forward the NFS traffic. krb5.conf has
 
 <pre>
-  kdc = tcp/localhost:8000
-  kdc = localhost:8000
+ kdc = https://services.cs.rutgers.edu/KdcProxy"
 </pre>
-
-The first is understood by Heimdal as forcing tcp. The second by MIT together with an earlier "udp_preference_limit = 0" setting.
-
-The server's actual hostname has to be made an alias of localhost in /etc/hosts.
-
-However rather than forwarding port 88, we're now using the proxy. That works with the Macports kerberos and ssh. /opt/local/etc/krb5.conf needs "    kdc = https://services.cs.rutgers.edu/KdcProxy"
 
 The mount is then
 
 sudo mount -o nocallback,vers=4,sec=krb5,proto=tcp,port=2049 c217-nfs.cs.rutgers.edu:/home /mnt
+
+[localhost if you're at home using the ssh proxy]
 
 For the mount it appears to use hedrick@CS.RUTGERS.EDU, not the machine principal, so it looks like krb5.keytab isn't needed.
 
