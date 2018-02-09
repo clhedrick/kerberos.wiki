@@ -1,5 +1,7 @@
 Return to main: [[Kerberos]]
 
+This information is for people who need to set up manually. We're currently using ansible to set up. There are lots of details, not all of which are here. We have an ansible setup that can handle Centos 6 and 7, Ubuntu 14, and SLES 12. I'd be happy to give anyone a copy of the files.
+
 I've only gotten this to work on Centos 7. On Centos 5 you could probably get to work for users who don't use OTP, but I recommend using pam_ldap pointing to the kdc for Centos 5 and Solaris.
 
 * /etc/[[krb5.conf]] should be public read  [note that [[krb5.conf]] is a link to a sample]. The appdefaults section has configuration for kgetcred and renewd. You'll need to specify at least the server for kgetcred. Otherwise the defaults are probably enough.
