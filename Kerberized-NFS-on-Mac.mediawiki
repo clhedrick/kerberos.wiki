@@ -33,7 +33,7 @@ The mount is then
 
 sudo mount -o nocallback,vers=4,sec=krb5,proto=tcp,port=2049 c217-nfs.cs.rutgers.edu:/home /mnt
 
-[localhost if you're at home using the ssh proxy]
+(localhost if you're at home using the ssh proxy)
 
 For the mount it appears to use hedrick@CS.RUTGERS.EDU, not the machine principal, so it looks like krb5.keytab isn't needed.
 
