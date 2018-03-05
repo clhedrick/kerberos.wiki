@@ -2,6 +2,10 @@ Back to [[Setting up FreeIPA, KDC and LDAP]]
 
 =Password quality rules=
 
+The same rules are enforced by two completely separate things: a Kerberos plugin, used for kpasswd, and code in the web password change tools. These contain separate implementation of the same rules, with separate databases of prohibited passwords.
+
+== Plugin ==
+
 I'm using https://www.eyrie.org/~eagle/software/krb5-strength/krb5-strength.html, with changes.
 Our changed version is in krb5-strength-3.1. Here are the instructions to set up the original:
 
@@ -58,7 +62,7 @@ There appears to be a bug in the plugin. Despite documentation,
 you have to use cracklib, and it seems to ignore the password_dictionary
 spec in krb5.conf.
 
-==password changing rules==
+==Web tool==
 
 The password rules are also built into the web tool for changing your password.
 
