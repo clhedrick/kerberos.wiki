@@ -415,6 +415,18 @@ aci: (target="ldap:///cn=otp,dc=cs,dc=rutgers,dc=edu")(targetattr="managedBy||
 
 I was unable to get the permissions system to do this.
 
+To allow users to create and manage their own hosts, add
+
+<pre>
+dn: cn=computers,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targetfilter=(objectClass=ipahost))(targetattr="managedby")
+ (target="ldap:///cn=computers,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Modify Own ManagedBy"; 
+ allow (all) (userattr="creatorsName#USERDN"); )
+</pre>
+This lets the creator of a host add a managedby entry. That will then let the manager (normally them) get a key table for it and do other things. To add a service, kinit using the host's key table and do ipa service-add and ipa-getkeytable.
+
 ===pw quality rules===
 See [[Setting up pw quality check]]
 
