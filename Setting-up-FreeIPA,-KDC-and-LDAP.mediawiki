@@ -427,6 +427,11 @@ aci: (targetfilter=(objectClass=ipahost))(targetattr="managedby")
 </pre>
 This lets the creator of a host add a managedby entry. That will then let the manager (normally them) get a key table for it and do other things. To add a service, kinit using the host's key table and do ipa service-add and ipa-getkeytable.
 
+Creating password policy for hadoop users. By default if we create a user and get a key tablek the key table is expired. This policy is like the default, but doesn't expire users. So we create the user put them in this group, and then get the key table. (pw policies are associated with groups). It prompted for a priority. I answered 1.
+
+ipa pwpolicy-add nochange --maxlife=0 --minlife=0 --history=0 --minclasses=1 --minlength=10 --maxfail=10 --failinterval=60 --lockouttime=600
+
+
 ===pw quality rules===
 See [[Setting up pw quality check]]
 
