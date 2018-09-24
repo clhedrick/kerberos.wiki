@@ -353,7 +353,7 @@ Setting up IPA installs sssd. You'll want to check authentication and nsswitch.c
 * I suggest leaving pam with both ldap and sss enabled. If you loving with your kerberos password you'll get a Kerberos ticket. That's preferred. But ldap pointing to ldap.rutgers.edu will give you a backup way in if the iPad server is down.
 * I suggest setting nsswitch.conf so password, shadow and group is just "files." That way only users in /etc/passwd can actually login.
 
-To allow users in group group-manager to create and modify groups: use these files with ldapmodify:
+To allow users in group group-manager to create and modify groups: use these files with ldapmodify. group-manager can create and modify groups, but not make them login groups. login-manager can make them login groups. Currently everyone is in group-manager.
 
 <pre>
 dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
@@ -365,13 +365,16 @@ aci: (targattrfilters="add=objectClass:(|(objectClass=groupOfNames)(objectclas
  oups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Create Group";
  allow (read,search,add) (groupdn="ldap:///cn=group-manager,cn=groups,cn=accou
  nts,dc=cs,dc=rutgers,dc=edu"); )
-
-dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
-changetype: modify
-add:aci
-aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||host||businesscategory||dateOfCreate||dateOfModify")
- (target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Modify Own Group"; 
- allow (all) (userattr="creatorsName#USERDN" or userattr="owner#USERDN"); )
+aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||date
+ OfCreate||dateOfModify")(target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutge
+ rs,dc=edu") (version 3.0; acl "Modify Own Group"; allow (all) (userattr="crea
+ torsName#USERDN" or userattr="owner#USERDN"); )
+aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||host
+ ||businesscategory||dateOfCreate||dateOfModify")(target="ldap:///cn=groups,cn
+ =accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Modify Own Group"; all
+ ow (all) (userattr="creatorsName#USERDN" or userattr="owner#USERDN") and grou
+ pdn="ldap:///cn=login-manager,cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu";
+  )
 
 dn: cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu
 changetype: modify
