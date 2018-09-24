@@ -79,7 +79,7 @@ In that state you can restart and upgrade. But attempts to install a replica fai
 
 It includes an MIT Kerberos KDC with a plugin for two factor authentication (free clients), LDAP, and a web GUI. It has a DNS component available, which allows for easy setup of new clients including putting them into DNS. I haven't turned on DNS.
 
-Currently the goal is to use this as a KDC. Users and groups are synchronized from a file built from the NIS maps. It's the same file used to maintain users and groups on the Netapp. It is not currently a goal to replace NIS with LDAP, but that's a direction we may want to move. The infrastructure is all there.
+The initial goal was just to use this system for authentication, but we've now moved users, groups, netgroup and host ssh keys to it.
 
 Two-factor authentication only works for Centos 7 (maybe 6). However if you get a TGT under Centos 7 you can ssh to any system that supports Kerberos, and your tickets will work there.
 
