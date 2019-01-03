@@ -4,9 +4,11 @@ Here's a troubleshooting guide: https://www.freeipa.org/page/Troubleshooting
 
 IPA is normally started by systemd. "systemctl start ipa"
 
-In fact it consists of several subservices, the main ones being directory service and krb5kdc. Those services shouldn't be started individually (except if one crashes or needs to be restarted for some reason), nor should systemd unit files depend upon them. The only dependency should be ipa.service.
+Unfortunately, systemd doesn't print much information. That command actually runs "ipactl start." You may prefer to do that directly, so you can see what it's doing. You can also do "ipactl status" to make sure things are working. (Note that ntpd won't be running if you're using chrony.) "ipactl stop" will stop all the components. It's like "systemctl stop ipa" except that you can see what's going on.
 
-If things don't start you can see the actual start process. systemctl start ipa actually does "ipactl start." Using ipactl yourself will show you a bit more information, particularly if you do "ipactl -d start". stop and status can also be done.
+IPA consists of several subservices, the main ones being directory service, krb5kdc, and ipa-otpd (which does two-factor authetication). Those services shouldn't be started individually (except if one crashes or needs to be restarted for some reason), nor should systemd unit files depend upon them. The only dependency should be ipa.service.
+
+If things don't start with systemctl, use ipactl start to see what's going on.
 
 After a start, you won't see otpd running. It doesn't start until the first person tries to use a one-time password. I believe it is started by the DBUS mechanism.
 
@@ -23,3 +25,38 @@ It's worth looking at a man page for ipa-replica-manage.
 Here's a guide to restoration: https://www.freeipa.org/page/Backup_and_Restore
 
 As you can see, they recommend using VM snapshots to restore a system, and then resyncing the data.
+
+==Upgrades==
+
+In principle all you have to do is "yum update", and then reboot. You need to reboot in order to get the new kernel.
+
+I generally clone krb1's VM and try the upgrade there. Once the clone is up, edit /etc/hosts, add an entry pointing krb1.cs.rutgers.edu its new IP address, and reboot. At that point things should work. Verify that the system is working (see below), then do the upgrade.
+
+In practice, there are some other things:
+
+* Once the upgrade is done, verify that ipa was actually upgraded. yum update doesn't show output from the upgrade process, so you can't tell if it happened. We had one situation where it didn't. /var/log/ipaupgrade.log should be from the date when you did the upgrade, and it should end with something like "2019-01-02T20:37:30Z INFO The ipa-server-upgrade command was successful".
+* Once you verify that the upgrade happened, I'd check to make sure that the system is working. The upgrade will have restarted all the components. See below.
+* Now reboot.
+* Once it's up, login and check that things are working.
+
+===Verifying that the system is working===
+
+The Kerberos servers should be configured so that command-line utilities use the system itself. Normally we configure Kerberos so that utilities will try all three servers, but on the Kerberos server we want to be able to test the operation of the server, so /etc/krb5.conf is set up to point utilities to just that system.
+
+* The system itself needs to be OK. Date and time need to be right. Hostname needs to be right and DNS working. Kerberos is very sensitive to date/time, hostname, and DNS.
+* "ipactl status" should show all components running, except ntpd if chrony is running.
+* kinit with a principal that doesn't use one-time passwords. That will check the directory server and krb5kdc.
+* skinit with a principal that uses one-time passwords. That will check otpd and time synchronization.
+* kgetcret -a.  That will check credserv.
+
+That's pretty much all the pieces.
+
+=== If there are upgrade problems ===
+
+If the upgrade doesn't run at all (e.g. ipaupgrade.log is zero length or old), try "ipactl stop", then "ipactl start." The start should notice that you have new code and do the upgrade. 
+
+If there are issues, there should be python backtraces in ipaupgrade.log. If you look at the python code you may be able to figure out what happened. It's perfectly OK to try to upgrade several times until it works. "ipa-server-upgrade" will do an upgrade. If the system is up to date it shouldn't do anything. It will stop and start components as necessary.
+
+In general, the upgrade does two kinds of things:
+* It moves around and updates configuration files and certificates, if location or format has changed.
+* It updates the LDAP database. The log will show a large number of LDAP operations. These changes can be because new versions of the components need different configuration (a lot of the configuration is kept in LDAP), or because the format of entries for users and groups has changed.
