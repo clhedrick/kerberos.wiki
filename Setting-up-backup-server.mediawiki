@@ -168,7 +168,6 @@ There's various changes for ssh, etc, that are really CS dept specific.
 * copy crontab
 * /etc/sudoers.d/lcsr
 * set up /etc/logrotate.d/krb5kdc
-* ntp
-
+* ntp configuration, then move to chrony. ntp is used by ipa, so it should be properly configured, though we'll normally use chrony
 
 Look in [[Setting up FreeIPA, KDC and LDAP]] for setup of syncipt user with forced command to rebuild iptables
