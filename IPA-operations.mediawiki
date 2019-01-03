@@ -51,6 +51,12 @@ The Kerberos servers should be configured so that command-line utilities use the
 
 That's pretty much all the pieces.
 
+When all three systems have been upgraded, verify that they are in sync.
+* kinit as a principal that has privileges in Kerberos. The core sysadmin's .admin principals should work
+* ipa-replica-manage list -v krb1.cs.rutgers.edu
+* same for krb2 and krb4
+The output from ipa-replica-manage list -v krb1.cs.rutgers.edu will show the other two servers. It should show a last update that is very recent. (Note that the time is UTC, which will be 4 or 5 hours later.) Last update status should show an error code of 0. Replica acquired successfully: Incremental update succeeded.
+
 === If there are upgrade problems ===
 
 If the upgrade doesn't run at all (e.g. ipaupgrade.log is zero length or old), try "ipactl stop", then "ipactl start." The start should notice that you have new code and do the upgrade. 
