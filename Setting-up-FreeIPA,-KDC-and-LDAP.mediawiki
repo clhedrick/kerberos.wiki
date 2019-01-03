@@ -478,6 +478,25 @@ ldapurl should point to the local server. I'm not sure whether adding a second s
 
 ldapbase is the base for your users' information.
 
+a service file for systemd is included in the source.
+
+===chrony===
+
+I recommend installing chrony. /etc/chrony.conf is installed with it. Remove the default centos servers and add
+<pre>
+server 128.6.1.1 iburst
+initstepslew 10 128.6.1.1
+</pre>
+
+The initstepslew says to adjust the clock immediately rather than gradually if the time is off by more than 10 sec. This is the reason for using chrony rather than ntp. Ntp will leave the clock off for 900 sec, and may exit if it's too far off. Kerberos servers absolutely must have the right time, or two-factor auth won't work, and with some clients, kerberos won't either.
+
+<pre>
+systemctl disable ntpd
+systemctl enable chronyd
+</pre>
+
+Note that starting ipa will start ntp. That will kill chrony. That's OK. We just need chrony to run once to set the clock if it's too far off. We currently have a cron job on all systems that will restart chrony eventually. That will kill ntp. That's fine too.
+
 == Commercial cert ==
 
 When you set up IPA it will generate its own certificate. It will be used for both ldap and http. A CA cert goes into /etc/ipa/ca.cert. 
