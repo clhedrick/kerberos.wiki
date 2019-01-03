@@ -30,6 +30,8 @@ As you can see, they recommend using VM snapshots to restore a system, and then 
 
 In principle all you have to do is "yum update", and then reboot. You need to reboot in order to get the new kernel.
 
+WARNING: Do not upgrade more than one server at a time. Changes made on one are replicated to the others. Doing two at the same time could result in conflicts.
+
 I generally clone krb1's VM and try the upgrade there. Once the clone is up, edit /etc/hosts, add an entry pointing krb1.cs.rutgers.edu its new IP address, and reboot. At that point things should work. Verify that the system is working (see below), then do the upgrade.
 
 In practice, there are some other things:
