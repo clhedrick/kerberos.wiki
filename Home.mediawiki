@@ -7,6 +7,7 @@
 * [[Setting up a file server]]
 * [[Attributes in LDAP]]
 * [[Kerberized NFS on Mac]]
+* [[Windows NFS]]
 * [[Account management web site]]
 * [[Using Rutgers passwords (also, radius as front end for IPA)]]
 
