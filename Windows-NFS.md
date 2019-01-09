@@ -1,5 +1,5 @@
 Mostly we followed normal instructions, but setting up UID/GID mapping was interesting.
-* In ksetup, need to set the flag saying that the realm supports canonicalization. Otherwise attempts to use GSSAPI with usrname lasso$ fail. MIT Kerberos only uses aliases if the request specifies canonicalization.
+* In ksetup, need to set the flag saying that the realm supports canonicalization. Otherwise attempts to use GSSAPI with usrname lasso$ fail. MIT Kerberos only uses aliases if the request specifies canonicalization. By default Windows doesn't request canonicalization, so attempts to use lasso$ fail. You need to tell it to use canonicalization:
 <pre>
 ksetup /setrealmflags CS.RUTGERS.EDU ncsupported
 </pre>
