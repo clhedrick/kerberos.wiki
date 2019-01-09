@@ -8,6 +8,7 @@ ksetup /setrealmflags CS.RUTGERS.EDU ncsupported
 nfsadmin mapping config addomain=krb1.cs.rutgers.edu
 nfsadmin mapping config adlookup=yes
 </pre>
+Use "nfsadmin mapping" to verify that it's set the way you want. Mapping server lookup should be off.
 * The IPA host entry has to add host$ as an alias: 
 <pre>
 ipa host-add-principal lasso.rutgers.edu 'lasso$'
