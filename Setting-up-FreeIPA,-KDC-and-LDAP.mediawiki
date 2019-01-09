@@ -316,6 +316,8 @@ Similarly, needed to add csRutgersEduPerson, put this in addattr
 dn: cn=schema
 changetype: modify
 add: attributetypes
+AttributeTypes: ( 1.2.840.113556.1.4.221 NAME 'sAMAccountName' SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 SINGLE
+-VALUE )
 attributeTypes: ( 1.3.6.1.4.1.10962.2.4.2 NAME 'csRutgersEduCredservKeytab' DE
  SC 'Encoded keytab for credserv' SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 X-ORIGI
  N ( 'cs.rutgers.edu' 'user defined' ) )
@@ -325,7 +327,7 @@ attributeTypes: ( 1.3.6.1.4.1.10962.2.4.1 NAME 'csRutgersEduCredservRule' DESC
 -
 add: objectclasses
 objectClasses: ( 1.3.6.1.4.1.10962.2.4.3 NAME 'csRutgersEduPerson' SUP top AUX
- ILIARY MAY ( csRutgersEduCredservRule $ csRutgersEduCredservKeytab ) X-ORIGIN
+ ILIARY MAY ( csRutgersEduCredservRule $ csRutgersEduCredservKeytab $ sAMAccountName) X-ORIGIN
   ( 'cs.rutgers.edu' 'user defined' ) )
 
 </pre>
@@ -341,13 +343,14 @@ add:ipaUserObjectClasses
 ipaUserObjectClasses:csRutgersEduPerson
 
 </pre>
-If there are existing users, need to add the objectclass to them. This objectclass is needed for credserv.
+If there are existing users, need to add the objectclass to them. This objectclass is needed for credserv and for the Windows uid/gid mapping.
 
 In GUI, 
 * Add Permission Rutgers Write Credserv Attributes, which gives all on csRutgersEduCredservRule and csRutgersEduCredservKeytab.
 * Add Privildge Rutgers Credserv Data Management with that permission
 * Add Role Rutgers Credserv Service with that privilege
 * Add credserv/krb1.cs.rutgers.edu to that role; also krb2 when it's created
+* Edit Permission System: Read User Standard Attributes, add sAMAccountName
 
 Setting up IPA installs sssd. You'll want to check authentication and nsswitch.conf afterwards.
 * I suggest leaving pam with both ldap and sss enabled. If you loving with your kerberos password you'll get a Kerberos ticket. That's preferred. But ldap pointing to ldap.rutgers.edu will give you a backup way in if the iPad server is down.
