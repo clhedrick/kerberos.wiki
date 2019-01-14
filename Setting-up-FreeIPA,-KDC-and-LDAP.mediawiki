@@ -352,6 +352,29 @@ In GUI,
 * Add credserv/krb1.cs.rutgers.edu to that role; also krb2 when it's created
 * Edit Permission System: Read User Standard Attributes, add sAMAccountName
 
+To allow the UI to manipulate samaccountname, and give it the right value by default, create a file /usr/lib/python2.7/site-packages/ipaserver/plugins/rutgers.py
+<pre>
+from ipaserver.plugins import user
+from ipalib.parameters import Str
+from ipalib import _
+user.user.takes_params = user.user.takes_params + (
+ Str('samaccountname?',
+ cli_name='windowsname',
+ label=_('Windows account name'),
+ ),
+)
+user.user.default_attributes.append('samaccountname')
+
+def useradd_precallback(self, ldap, dn, entry, attrs_list,
+*keys, **options):
+    if 'samaccountname' not in entry.keys():
+        entry['samaccountname'] = entry['uid']
+    return dn
+
+user.user_add.register_pre_callback(useradd_precallback)
+</pre>
+and then restart httpd. This needs to be done on each server. Clients get the list of attributes, etc, from the server, so they don't need modification.
+
 Setting up IPA installs sssd. You'll want to check authentication and nsswitch.conf afterwards.
 * I suggest leaving pam with both ldap and sss enabled. If you loving with your kerberos password you'll get a Kerberos ticket. That's preferred. But ldap pointing to ldap.rutgers.edu will give you a backup way in if the iPad server is down.
 * I suggest setting nsswitch.conf so password, shadow and group is just "files." That way only users in /etc/passwd can actually login.
