@@ -358,6 +358,7 @@ from ipaserver.plugins import user
 from ipaserver.plugins import group
 from ipalib.parameters import Str
 from ipalib import _
+
 user.user.takes_params = user.user.takes_params + (
  Str('samaccountname?',
  cli_name='windowsname',
@@ -376,8 +377,8 @@ user.user_add.register_pre_callback(useradd_precallback)
 
 group.group.takes_params = group.group.takes_params + (
  Str('businesscategory*',
- cli_name='category',
- label=_('Category (specify "login" for login group)'),
+ cli_name='categories',
+ label=_('Categories (specify "login" for login group)'),
  ),
 )
 group.group.default_attributes.append('businesscategory')
