@@ -355,6 +355,7 @@ In GUI,
 To allow the UI to manipulate samaccountname, and give it the right value by default, create a file /usr/lib/python2.7/site-packages/ipaserver/plugins/rutgers.py
 <pre>
 from ipaserver.plugins import user
+from ipaserver.plugins import group
 from ipalib.parameters import Str
 from ipalib import _
 user.user.takes_params = user.user.takes_params + (
