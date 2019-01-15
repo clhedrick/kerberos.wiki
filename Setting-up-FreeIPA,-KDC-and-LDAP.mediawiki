@@ -372,6 +372,23 @@ def useradd_precallback(self, ldap, dn, entry, attrs_list,
     return dn
 
 user.user_add.register_pre_callback(useradd_precallback)
+
+group.group.takes_params = group.group.takes_params + (
+ Str('businesscategory*',
+ cli_name='category',
+ label=_('Category (specify "login" for login group)'),
+ ),
+)
+group.group.default_attributes.append('businesscategory')
+
+group.group.takes_params = group.group.takes_params + (
+ Str('host*',
+ cli_name='hosts',
+ label=_('Hosts (use as cluster names for login group)'),
+ ),
+)
+group.group.default_attributes.append('host')
+
 </pre>
 and then restart httpd. This needs to be done on each server. Clients get the list of attributes, etc, from the server, so they don't need modification.
 
