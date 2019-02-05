@@ -37,3 +37,11 @@ See the main setup description for more information on this.
 ipa user-mod username --addattr=samaccountname=username
 </pre>
 Obviously in the long run we'll set this up to be populated automatically.
+
+The mount command is 
+<pre>
+mount -o sec=krb5 -o nolock \\host\x\y *
+</pre>
+nolock is needed for the netapp. Not for Centos 7. * says to use the first free driver letter. Or you can specify a drive letter.
+
+Testing should be done using the GUI file manager. For some failure modes everything works with the command line, but weird failures occur in the GUI. The two causes we know are (1) uid/gid not set correctly for the mount. (2) -o nlock missing for Netapp. Use "mount" with no arguments to list the mount parameters. Verify that uid and gid match the user whose Kerberos principal you are using. You can set uid/gid manually in the registry for a single-user machine, but there's no way to specify it in the mount command. For a multi-user machine that means you have to get the mapping to work.
