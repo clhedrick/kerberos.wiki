@@ -66,6 +66,25 @@ uri DNS:cs.rutgers.edu
 
 Openldap uses a weirder spec, ldaps:///dc%3Dcs%2Cdc%3Drutgers%2Cdc%3Dedu. However you can't combine that with a base. Typically the format is ldaps://host/baseDN. But if you use the domain name, it replaces the baseDN.
 
+===SRV Records===
+
+Here are the actual DNS entries used to find the servers:
+
+</pre>
+_ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb1.cs.rutgers.edu.
+_ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb4.cs.rutgers.edu.
+_ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb2.cs.rutgers.edu.
+_kerberos._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 88 krb4.cs.rutgers.edu.
+_kerberos._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 88 krb2.cs.rutgers.edu.
+_kerberos._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 88 krb1.cs.rutgers.edu.
+_ldaps._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 636 krb1.cs.rutgers.edu.
+_ldaps._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 636 krb4.cs.rutgers.edu.
+_ldaps._tcp.cs.rutgers.edu. 3600 IN	SRV	0 100 636 krb2.cs.rutgers.edu.
+</pre>
+The ldaps records are non-standard. I'm not sure if anyone actually uses them.
+
+Kgetcred uses the Kerberos entries, so it's assumed that every kdc is running credserv.
+
 ==Replication==
 
 In our configuration, the two servers keep in sync using the Directory Server's builtin LDAP replication. There are replication agreements, that control what servers update what other servers. If you look up "IPA replication" you can find documentation on it, e.g. https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Identity_Management_Guide/ipa-replica-manage.html.
