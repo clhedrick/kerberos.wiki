@@ -8,7 +8,7 @@ However when something fails, you want to use ipactl, because it shows more outp
 * ipactl status|stop|start
 I would do ipactl stop, then ipactl start.
 
-All we absolutely need is krb5kdc, dirserv (ldap) and otpd (handles 2FA). But dirserv is probably the most likely to fail. Tomcat is a special application for managing certs. It's only on krb1. We use commercial certs, so it's mostly not used, but I believe it handle automatic renewal of the self-signed certs used for "kinit -n" (and skinit).
+All we absolutely need is krb5kdc, dirserv (ldap) and otpd (handles 2FA). But dirserv is probably the most likely to fail. Tomcat and Custodia are for managing certs. It's only on krb1. We use commercial certs, so it's mostly not used, but I believe it handle automatic renewal of the self-signed certs used for "kinit -n" (and skinit).
 
 If it doesn't start properly, the simplest solution is to restore an old copy of the VM that works. Verify that it's fully operational. "skinit foo" for a user with 2FA is a good check. It's possible however that skinit won't work, so try
 <pre>
