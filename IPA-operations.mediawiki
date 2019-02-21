@@ -45,7 +45,7 @@ I'm reasonably sure that you take /var/kerberos/krb5kdc/kdc.crt from the three s
 
 If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n". I'm using kinit -n because I'm trying to minimize the use of Rutgers-specific code, but having to do this update once a year may not be worth it.
 
-==kgetcred starts failing===
+==kgetcred starts failing==
 
 Probably it will fail 1/3 of the time, because credserv is down on one of the kdcs. Normally restarting credserv will fix it, though it would be nice to know what is wrong. The client will change credserv just like kdc's, so it's OK for credserv not to be running on one server. The problem is if it's running but returning failures.
 
@@ -70,7 +70,7 @@ Openldap uses a weirder spec, ldaps:///dc%3Dcs%2Cdc%3Drutgers%2Cdc%3Dedu. Howeve
 
 Here are the actual DNS entries used to find the servers:
 
-</pre>
+<pre>
 _ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb1.cs.rutgers.edu.
 _ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb4.cs.rutgers.edu.
 _ldap._tcp.cs.rutgers.edu. 3600	IN	SRV	0 100 389 krb2.cs.rutgers.edu.
