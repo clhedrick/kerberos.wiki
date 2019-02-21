@@ -57,7 +57,7 @@ In /etc/krb5.conf, in the main [libdefaults] section, set
 <pre>
 dns_lookup_kdc = true
 </pre>
-though I think that's the default. Then make sure that in the CS.RUTGERS.EDU section, no kdc is listed.
+though I think that's the default. Then make sure that in the CS.RUTGERS.EDU section, no kdc is listed. Note that explicit admin_server's must be listed. That's the server used for kpasswd. The Kerberos spec doesn't allow discovery from DNS yet (because in traditional Kerberos there can only be one admin server -- IPA is fully symmetical, so that limitation doesn't apply to it).
 
 For applications that authenticate with LDAP, there are ways to specify the same thing. E.g. in /etc/nslcd.conf on the aberdeens, we use
 <pre>
