@@ -27,7 +27,9 @@ This causes /accounts to be passed to Tomcat via a special protocol between Apac
 
 Apache logs to /var/log/httpd. However the logs won't show much about this application, since it's just passed to tomcat.
 
-None of this code uses a database. Data is kept in LDAP, except state information for notification and review, which is kept as files in /var/lib/activator/.
+Data is kept in IPA's LDAP, except state information for notification and review, which is kept as files in /var/lib/activator/. In addition
+* The University's LDAP is used when activating an account and cleaning up. It tells us what classes the user is in, and a few other pieces of information.
+* An LCSR Oracle database is also used when activating and cleaning up. It has the role for each user. These are roles like faculty, TA, etc. However we keep more detailed roles than the University does, so typically accounts are based on role information from Oracle and class information from University LDAP.
 
 In general information is read from LDAP using Java's LDAP API, JNDI. Changes are made by using "ipa" commands in a subprocess. IPA does various things to maintain consistency. It seemed safest to let IPA to updates than to try and update LDAP myself.
 
@@ -62,8 +64,9 @@ Actions with LDAP and IPA are authenticated with http/services.cs.rutgers.edu. I
 Source code is kept in git, https://github.com/clhedrick/kerberos/. It's in the account directory. At the top level there are build and deploy scripts. 
 
 The code uses Spring Boot. The web app is a very straightforward Spring Boot application. The main complexities are:
-* The actual account activation logic is in User.java. This file is not simple, because we provide quite a flexible set of policies. It's heavily commented.
+* The actual account activation logic is in User.java. This file is not simple, because we provide quite a flexible set of policies. It's heavily commented. To make sense of it, you should look at /etc/activator.config. That is well commented, and will show you what the code is supposed to be doing with the various options. The code will make no sense without understanding how the config file works.
 * The code uses a layer of LDAP code. I find the Java JNDI API cumbersome. I supply a layer that reads the attributes and constructs a map modeled after how PHP handles LDAP. The main call passes a query, optionally a base DN for search, and the attributes to return. You then pull the map that is retuned out of the object. It is slightly complicated by authentication, but it should be clear from the usage in User.java what is going on.
+* The code uses two LDAP servers. The one from IPA is used to look at groups, and the user's current state. The University LDAP server is used to update the user's name, and also to find the list of classes they are in. An LCSR Oracle database is used to find user roles. E.g. faculty, adjunct, TA. We keep more specific roles than the University does. The rules let us user either, but most groups are built from LCSR's roles.
 
 The code uses Java logging. The newest logging has quite flexible configuration. Depending upon how the code is called, I configure logging to go to syslog or the tty. The tty is used for "activate", since it's interactive. The various logging configuration files are in /var/www/tomcat/webapps/accounts/log4j*. There are more than you might expect, because I need interactive and background operation, and there's a verbose option that turns up the log level.
 
