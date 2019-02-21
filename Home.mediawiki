@@ -1,5 +1,6 @@
 * [[Setting up FreeIPA, KDC and LDAP]]
 * [[IPA operations]]
+* [[Account management operations]]
 * [[note on password changes]]
 * [[Setting up backup server]]
 * [[Setting up proxy for home use]]
