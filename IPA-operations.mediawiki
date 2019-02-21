@@ -1,24 +1,87 @@
 Here's a troubleshooting guide: https://www.freeipa.org/page/Troubleshooting
 
-==Starting==
+==IPA isn't running==
 
 IPA is normally started by systemd. "systemctl start ipa"
 
-Unfortunately, systemd doesn't print much information. That command actually runs "ipactl start." You may prefer to do that directly, so you can see what it's doing. You can also do "ipactl status" to make sure things are working. (Note that ntpd won't be running if you're using chrony.) "ipactl stop" will stop all the components. It's like "systemctl stop ipa" except that you can see what's going on.
+However when something fails, you want to use ipactl, because it shows more output.
+* ipactl status|stop|start
+I would do ipactl stop, then ipactl start.
 
-IPA consists of several subservices, the main ones being directory service, krb5kdc, and ipa-otpd (which does two-factor authetication). Those services shouldn't be started individually (except if one crashes or needs to be restarted for some reason), nor should systemd unit files depend upon them. The only dependency should be ipa.service.
+All we absolutely need is krb5kdc, dirserv (ldap) and otpd (handles 2FA). But dirserv is probably the most likely to fail. Tomcat is a special application for managing certs. It's only on krb1. We use commercial certs, so it's mostly not used, but I believe it handle automatic renewal of the self-signed certs used for "kinit -n" (and skinit).
 
-If things don't start with systemctl, use ipactl start to see what's going on.
+If it doesn't start properly, the simplest solution is to restore an old copy of the VM that works. Verify that it's fully operational. "skinit foo" for a user with 2FA is a good check. It's possible however that skinit won't work, so try
+<pre>
+kinit yourHackAccount
+klist, copy the credential location, probably something starting with KEYRING: or FILE:
+kinit -T pasteCredential your2FAaccount
+</pre>
 
-After a start, you won't see otpd running. It doesn't start until the first person tries to use a one-time password. I believe it is started by the DBUS mechanism.
+Once you've verified that it's working, do 
+<pre>
+skinit adminUser
+ipa-replica-manage re-initialize --from=krbx.cs.rutgers.edu
+</pre>
+where krbx is another copy that's current.
+
+If this process fails, it's going to be a difficult battle, involving lots of Googling of symptoms.
+
+==Normal Kerberos works, but not 2FA==
+
+We normally use skinit for our administrative principal. It does "kinit -n" and then "kinit -T cachename principal." Kinit -n is used to get an initial credential cache to "armor" the query for yours. Kinit -n requests a ticket for a special "anonymous" principal. If it doesn't work, either an upgrade has broken the server, or the certificate used for the anonymous principal has expired. This happens once a year.
+
+Note that /etc/krb5.conf has a line
+<pre>
+    pkinit_anchors = FILE:/etc/krb5.kdc.pem
+</pre>
+This file has the certificate from each of the kdc's, combined into one file. It's not the usual SSL cert. That's a commercial cert, which normal processes can verify. It's a special self-signed cert, used only for "kinit -n" (in our configuration).
+
+<pre>
+openssl x509 -in /etc/krb5.kdc.pem -text
+</pre>
+will show you the first cert in the file.
+
+I'm reasonably sure that you take /var/kerberos/krb5kdc/kdc.crt from the three servers and concatentate them. Then use ansible to update the hosts. You only need to update the ansible-maintained hosts, since they're the only ones likely to be using kinit -n.
+
+If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n". I'm using kinit -n because I'm trying to minimize the use of Rutgers-specific code, but having to do this update once a year may not be worth it.
+
+==kgetcred starts failing===
+
+Probably it will fail 1/3 of the time, because credserv is down on one of the kdcs. Normally restarting credserv will fix it, though it would be nice to know what is wrong. The client will change credserv just like kdc's, so it's OK for credserv not to be running on one server. The problem is if it's running but returning failures.
+
+==One server is down, and systems can't use Kerberos ==
+
+Ideally, our systems don't use the hostnames of the KDCs. Instead, they look up CS.RUTGERS.EDU in DNS and find the location of the servers. Kerberos, LDAP, and credserv know how to do this. It's the same convention used by MS Active Directory. 
+
+In /etc/krb5.conf, in the main [libdefaults] section, set
+<pre>
+dns_lookup_kdc = true
+</pre>
+though I think that's the default. Then make sure that in the CS.RUTGERS.EDU section, no kdc is listed.
+
+For applications that authenticate with LDAP, there are ways to specify the same thing. E.g. in /etc/nslcd.conf on the aberdeens, we use
+<pre>
+uri DNS:cs.rutgers.edu
+</pre>
+
+Openldap uses a weirder spec, ldaps:///dc%3Dcs%2Cdc%3Drutgers%2Cdc%3Dedu. However you can't combine that with a base. Typically the format is ldaps://host/baseDN. But if you use the domain name, it replaces the baseDN.
 
 ==Replication==
 
 In our configuration, the two servers keep in sync using the Directory Server's builtin LDAP replication. There are replication agreements, that control what servers update what other servers. If you look up "IPA replication" you can find documentation on it, e.g. https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Identity_Management_Guide/ipa-replica-manage.html.
 
+If you suspect that things are out of sync, try 
+<pre>
+skinit adminUser
+ipa-replica-manage list -v krbx.cs.rutgers.edu ; for each server
+</pre>
+each command will show the other two servers. Because the feeds go both directions, there are 6 feeds. They all should be in sync. The error code should be 0, with a last date that is recent. Sometimes you'll get an error "can't acquire busy replica." Try again.
+
 Note that it is possible to resync the servers. E.g. if you restart one from backup, its data will be out of date and you'll want to resync it. On the server to be reset, do "ipa-replica-manage re-initialize --from srv1.example.com", pointing to the server that will supply the data.
 
 It's worth looking at a man page for ipa-replica-manage.
+
+If resync doesn't fix things, you're going to be buried in the details of replication. /var/log/dirsrv/slapd-CS-RUTGERS-EDU/errors should tell you what failed, but fixing it is going to be difficult. If you can figure out which is wrong, it may be easier to restore it from backup and resync.
 
 ==Recovery==
 
