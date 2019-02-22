@@ -74,3 +74,19 @@ The code uses Java logging. The newest logging has quite flexible configuration.
 
 Note that the code currently requires Java 10 or later.
 
+== Testing data access ==
+
+If you're getting odd results from activation or cleanup, a reasonable test of overall functionality is
+<pre>
+; as root
+/usr/local/bin/activate -v yourNetid
+</pre>
+This should show your roles and the systems you're authorized for.
+
+If it looks like there's an issue getting to the data
+<pre>
+; as non-root user who can sudo
+/usr/local/bin/testdbs
+</pre>
+This will try to get information about you from all the data sources used by the system.
+
