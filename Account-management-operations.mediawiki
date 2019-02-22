@@ -1,4 +1,4 @@
-There are three major components to account management, all on services.cs.rutgers.edu:
+There are three major components to account management, all on services.cs.rutgers.edu. Source code is in this repository.
 * a web application for activating your account
 * administrator command line version of activation, activate
 * command-line tools for cron jobs to expire accounts and conduct account reviews
