@@ -31,7 +31,7 @@ Data is kept in IPA's LDAP, except state information for notification and review
 * The University's LDAP is used when activating an account and cleaning up. It tells us what classes the user is in, and a few other pieces of information.
 * An LCSR Oracle database is also used when activating and cleaning up. It has the role for each user. These are roles like faculty, TA, etc. However we keep more detailed roles than the University does, so typically accounts are based on role information from Oracle and class information from University LDAP.
 
-If we suddenly start warning lots of people about account closures, make sure something isn't broken with our connection to University LDAP or Oracle. The connection information is in /etc/activator.config.
+If we suddenly start warning lots of people about account closures, make sure something isn't broken with our connection to University LDAP or Oracle. The connection information is in /etc/activator.config. /usr/local/bin/testdbs will check all the connections for you.
 
 In general information is read from LDAP using Java's LDAP API, JNDI. Changes are made by using "ipa" commands in a subprocess. IPA does various things to maintain consistency. It seemed safest to let IPA to updates than to try and update LDAP myself.
 
