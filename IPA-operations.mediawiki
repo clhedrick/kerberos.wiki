@@ -161,7 +161,7 @@ Kerberos is a fairly standard implementation. You should be able to use MIT docu
 * Main configuration is /var/kerberos/krb5kdc/kdc.conf
 
 The main departures from default MIT config are
-* Plugin to get data from LDAP. This is part of the IPA integration, but even with IPA, LDAP is currently recommended over the old native Kerberos database.
+* Plugin to get data from LDAP. This is part of the IPA integration, but even without IPA, LDAP is currently recommended over the old native Kerberos database.
 * Plugin to check password quality for user password changes. Kerberos by default has the usual rules to require different character classes, but NIST currently recommends against this, and instead suggests checking passwords against a database of known passwords. The plugin to do that is defined in /etc/krb5.conf on the 3 servers. The documentation for installing IPA gives the details of how it's set up. The same data (stored in a different database) is used by the Rutgers activator to check password changes from the web.
 * /var/kerberos/krb5kdc/kdc.conf was edited to allow old encryptions. We did this when the Netapp couldn't handle new encryption types. This should be undone, probably at the next update.
 
