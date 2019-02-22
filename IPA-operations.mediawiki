@@ -180,7 +180,7 @@ This is a daemon specific to IPA. MIT Kerberos has provisions for 2FA. Normally 
 
 IPA wanted to support multiple 2FA systems. You can select on a per-user basis whether to use 2FA and if so which one. So they have their own Radius server whose only purpose is to look up the user in LDAP to find out what 2FA (if any) they use, and forward the request to the real Radius server. This intermediate Radius server is OTPD. The KDC actually talks to it with a Unix socket, so it's not quite standard radius. 
 
-Note that for the builtin IPA 2FA, the actual 2FA implementation is done by a plugin in the LDAP server. Since that's what we use, OTPD just calls LDAP. However if we wanted to use DUO or something else, OTPD would end up calling another Radius server.
+Note that for the builtin IPA 2FA, the actual 2FA implementation is done by a plugin in the LDAP server. Since that's what we use, OTPD just calls LDAP. However if we wanted to use DUO or something else, OTPD would end up calling another Radius server. The reason 2FA works with LDAP as well as Kerberos is because it's actually implemented in the LDAP server. If we used a different scheme such as DUO, the LDAP system wouldn't know anything about it, and users using DUO wouldn't be able to authenticate against our LDAP.
 
 * The daemon is ipa-otpd
 * It doesn't seem to have a log file. I'm not sure it even has configuration.
