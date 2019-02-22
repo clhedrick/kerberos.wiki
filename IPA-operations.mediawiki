@@ -150,3 +150,7 @@ If there are issues, there should be python backtraces in ipaupgrade.log. If you
 In general, the upgrade does two kinds of things:
 * It moves around and updates configuration files and certificates, if location or format has changed.
 * It updates the LDAP database. The log will show a large number of LDAP operations. These changes can be because new versions of the components need different configuration (a lot of the configuration is kept in LDAP), or because the format of entries for users and groups has changed.
+
+== Things fail, and it's 2038 ==
+
+The date used in the Kerberos system rolls over in 2038. IPA should have fixed this, and so should the major distributions. But it's possible something has been omitted. Particularly in my code. In 2037 you should probably do some testing. There's a different rollover in 2106. It's going to require changing data structures. One hopes that by that time the community has fixed things. The fix to 2038 will be to specific pieces of code. For 2106 the structures will have to be made bigger, and everything will have to be recompiled.
