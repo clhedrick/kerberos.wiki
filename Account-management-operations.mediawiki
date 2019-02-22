@@ -61,20 +61,7 @@ Actions with LDAP and IPA are authenticated with http/services.cs.rutgers.edu. I
 
 /usr/local/bin/activate lets you do things manually that users normally do through the web app. It works the same way as the command line tools for cleanup, so see the previous section.
 
-== Code ==
-
-Source code is kept in git, https://github.com/clhedrick/kerberos/. It's in the account directory. At the top level there are build and deploy scripts. 
-
-The code uses Spring Boot. The web app is a very straightforward Spring Boot application. The main complexities are:
-* The actual account activation logic is in User.java. This file is not simple, because we provide quite a flexible set of policies. It's heavily commented. To make sense of it, you should look at /etc/activator.config. That is well commented, and will show you what the code is supposed to be doing with the various options. The code will make no sense without understanding how the config file works.
-* The code uses a layer of LDAP code. I find the Java JNDI API cumbersome. I supply a layer that reads the attributes and constructs a map modeled after how PHP handles LDAP. The main call passes a query, optionally a base DN for search, and the attributes to return. You then pull the map that is retuned out of the object. It is slightly complicated by authentication, but it should be clear from the usage in User.java what is going on.
-* The code uses two LDAP servers. The one from IPA is used to look at groups, and the user's current state. The University LDAP server is used to update the user's name, and also to find the list of classes they are in. An LCSR Oracle database is used to find user roles. E.g. faculty, adjunct, TA. We keep more specific roles than the University does. The rules let us user either, but most groups are built from LCSR's roles.
-
-The code uses Java logging. The newest logging has quite flexible configuration. Depending upon how the code is called, I configure logging to go to syslog or the tty. The tty is used for "activate", since it's interactive. The various logging configuration files are in /var/www/tomcat/webapps/accounts/log4j*. There are more than you might expect, because I need interactive and background operation, and there's a verbose option that turns up the log level.
-
-Note that the code currently requires Java 10 or later.
-
-== Testing data access ==
+== Testing the system ==
 
 If you're getting odd results from activation or cleanup, a reasonable test of overall functionality is
 <pre>
@@ -89,4 +76,17 @@ If it looks like there's an issue getting to the data
 /usr/local/bin/testdbs
 </pre>
 This will try to get information about you from all the data sources used by the system.
+
+== Programming info ==
+
+Source code is kept in git, https://github.com/clhedrick/kerberos/. It's in the account directory. At the top level there are build and deploy scripts. 
+
+The code uses Spring Boot. The web app is a very straightforward Spring Boot application. The main complexities are:
+* The actual account activation logic is in User.java. This file is not simple, because we provide quite a flexible set of policies. It's heavily commented. To make sense of it, you should look at /etc/activator.config. That is well commented, and will show you what the code is supposed to be doing with the various options. The code will make no sense without understanding how the config file works.
+* The code uses a layer of LDAP code. I find the Java JNDI API cumbersome. I supply a layer that reads the attributes and constructs a map modeled after how PHP handles LDAP. The main call passes a query, optionally a base DN for search, and the attributes to return. You then pull the map that is retuned out of the object. It is slightly complicated by authentication, but it should be clear from the usage in User.java what is going on.
+* The code uses two LDAP servers. The one from IPA is used to look at groups, and the user's current state. The University LDAP server is used to update the user's name, and also to find the list of classes they are in. An LCSR Oracle database is used to find user roles. E.g. faculty, adjunct, TA. We keep more specific roles than the University does. The rules let us user either, but most groups are built from LCSR's roles.
+
+The code uses Java logging. The newest logging has quite flexible configuration. Depending upon how the code is called, I configure logging to go to syslog or the tty. The tty is used for "activate", since it's interactive. The various logging configuration files are in /var/www/tomcat/webapps/accounts/log4j*. There are more than you might expect, because I need interactive and background operation, and there's a verbose option that turns up the log level.
+
+Note that the code currently requires Java 10 or later.
 
