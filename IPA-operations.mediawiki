@@ -28,6 +28,14 @@ If this process fails, it's going to be a difficult battle, involving lots of Go
 
 ==Normal Kerberos works, but not 2FA==
 
+Most likely if 2FA isn't working, the client's certificate is out of date. This section describes that. Other things to check:
+* Time: Make sure that there isn't something wrong with the time on the Kerberos servers or the device you're running the token on (probably your phone). 
+* See if it's just you. It's possible for your token to be out of sync. There's a resync procedure.
+* Has it ever worked on this client? OTP requires a fairly recent client, and it has to be set up properly. The rest of this section describes the setup. Ubuntu 14 and Centos 6 are too old. For the Mac, you need to install Kerberos5 from Macports. For Windows, you need to install MIT's kerberos, but even then it isn't easy.
+* As a last resort, I guess it's possible that otpd has failed on one server, but we've never seen that.
+
+The following assumes it worked and has stopped. The one issue we've seen is that there's a certificate involved that expires once a year.
+
 We normally use skinit for our administrative principal. It does "kinit -n" and then "kinit -T cachename principal." Kinit -n is used to get an initial credential cache to "armor" the query for yours. Kinit -n requests a ticket for a special "anonymous" principal. If it doesn't work, either an upgrade has broken the server, or the certificate used for the anonymous principal has expired. This happens once a year.
 
 Note that /etc/krb5.conf has a line
@@ -49,7 +57,9 @@ If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n
 
 Probably it will fail 1/3 of the time, because credserv is down on one of the kdcs. Normally restarting credserv will fix it, though it would be nice to know what is wrong. The client will change credserv just like kdc's, so it's OK for credserv not to be running on one server. The problem is if it's running but returning failures.
 
-==One server is down, and systems can't use Kerberos ==
+==One server is down, and some systems can't use Kerberos ==
+
+Our systems are supposed to be able to use all 3 KDCs. So if one being down causes failures, most likely there are systems with just one KDC's hostname set up. This section will describe how to fix that. Of course one possibility is to configure the system to use krb1, krb2 and krb4. But there's a better approach.
 
 Ideally, our systems don't use the hostnames of the KDCs. Instead, they look up CS.RUTGERS.EDU in DNS and find the location of the servers. Kerberos, LDAP, and credserv know how to do this. It's the same convention used by MS Active Directory. 
 
