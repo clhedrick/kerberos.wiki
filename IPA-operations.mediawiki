@@ -55,7 +55,7 @@ If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n
 
 ==A host claims that IPA is not installed or configured ==
 
-Don't know how this happens. A yum upgrade did it in one case, but no other. Note that this process will invalidate existing kerberized mounts. I'd be inclined to unmount everything first.
+Don't know how this happens. A yum upgrade did it in one case, but no other. Note that this process will invalidate existing kerberized mounts. I'd be inclined to unmount everything first. Even that may not be enough. Servers cache information, and it's now out of date. The NFS tools really aren't built for systems to change their kerberos credentials.
 
 ipa-client-install --uninstall
 
