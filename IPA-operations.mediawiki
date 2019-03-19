@@ -53,6 +53,17 @@ I'm reasonably sure that you take /var/kerberos/krb5kdc/kdc.crt from the three s
 
 If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n". I'm using kinit -n because I'm trying to minimize the use of Rutgers-specific code, but having to do this update once a year may not be worth it.
 
+==A host claims that IPA is not installed or configured ==
+
+Don't know how this happens. A yum upgrade did it in one case, but no other.
+
+ipa-client-install --uninstall
+ipa-client-install --no-ntp --no-sudo --force-join
+
+You'll have to type "admin" and give the admin password. It doesn't seem to take 2FA.
+
+Then run kerberos-boot.yml and kerberos.yml
+
 ==kgetcred starts failing==
 
 Probably it will fail 1/3 of the time, because credserv is down on one of the kdcs. Normally restarting credserv will fix it, though it would be nice to know what is wrong. The client will change credserv just like kdc's, so it's OK for credserv not to be running on one server. The problem is if it's running but returning failures.
