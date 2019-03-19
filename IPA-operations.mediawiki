@@ -55,9 +55,14 @@ If you get tired of this, edit skinit to use "kgetcred -a" rather than "kinit -n
 
 ==A host claims that IPA is not installed or configured ==
 
-Don't know how this happens. A yum upgrade did it in one case, but no other.
+Don't know how this happens. A yum upgrade did it in one case, but no other. Note that this process will invalidate existing kerberized mounts. I'd be inclined to unmount everything first.
 
 ipa-client-install --uninstall
+
+The simplest approach is to make sure that /var/lib/ipa-client/sysrestore/sysrestore.index doesn't exist and then do kerberos-boot.yml and kerberos.yml. That should re-add it.
+
+The following works manually after uninstall, but you'll have to type the admin password, which I really don't like, or play games with key tables. Better just to let ansible do it for you.
+
 ipa-client-install --no-ntp --no-sudo --force-join
 
 You'll have to type "admin" and give the admin password. It doesn't seem to take 2FA.
