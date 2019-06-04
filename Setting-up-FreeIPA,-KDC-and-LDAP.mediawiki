@@ -2,28 +2,6 @@ Return to main: [[Kerberos]]
 
 ==WARNING==
 
-(I didn't do this for krb3, because koko has been upgraded to understand aes.)
-
-Because of koko, the server has been hacked to understand the old encryption type.
-This needs to be undone when koko is fixed.
-
-/var/kerberos/krb5kdc/kdc.conf (on IPA masters):
-[realms]
-IPACLOUD.TEST = {
-supported_enctypes = aes256-cts-hmac-sha1-96:normal aes128-cts-hmac-sha1-96:normal des3-cbc-sha1:normal arcfour-hmac-md5:normal des-cbc-crc:v4
-}
-
-[***@cc21 ~]# cat 20-weak-enctypes.update
-dn: cn=$REALM,cn=kerberos,$SUFFIX
-add: krbSupportedEncSaltTypes: des-cbc-crc:v4
-
-[***@cc21 ~]# ipa-ldap-updater ./20-weak-enctypes.update
-Directory Manager password:
-
-In addition, allow_weak_cryto in krb5.conf, but I'm undoing that.
-
-==WARNING 2==
-
 The obvious installation process, documented below, ,produces a slightly invalid configuration. The default install include a CA with a self-signed cert. We followed a process to install a commercial cert for LDAP and HTTPS. It works fine, but the upgrade scripts assume that if you have a CA, your LDAP and HTTPS certs come from your own CA. The upgrade script fails in our configuration. This is only on krb1. The process for producing a replica by default doesn't copy the CA, so the replica is CA-less and doesn't have this issue. There's some reason to think that krb1 wouldn't even be able to reboot cleanly.
 
 Redhad has a fix, which it to change the certificate's nickname to the one expected by the upgrade script, Server-Cert
