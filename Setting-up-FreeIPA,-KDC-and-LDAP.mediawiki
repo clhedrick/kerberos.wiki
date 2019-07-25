@@ -476,6 +476,34 @@ Creating password policy for hadoop users. By default if we create a user and ge
 
 ipa pwpolicy-add nochange --maxlife=0 --minlife=0 --history=0 --minclasses=1 --minlength=10 --maxfail=10 --failinterval=60 --lockouttime=600
 
+===DHCP schema===
+
+To support DHCP, loaded the schema. From a system with a copy of the ISC DHCP server installed, there's a file /etc/openldap/schema/dhcp.schema. It is the schema in Openldap format.
+
+To convert it, use https://fedorapeople.org/groups/389ds/binaries/ol-schema-migrate.pl
+
+./ol-schema-migrate.pl -b /etc/openldap/schema/dhcp.schema > dhcp.ldif
+
+In the resulting file, remove comment lines, and add at the beginning
+
+<pre>
+dn: cn=schema
+changetype: modify
+add: attributeTypes
+</pre>
+
+After the attributes before the objectclasses add
+
+<pre>
+-
+add:objectClasses
+</pre>
+
+There should be no blank lines.  Now do
+
+ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f dhcp.ldif
+
+with the LDAP admin password.
 
 ===pw quality rules===
 See [[Setting up pw quality check]]
