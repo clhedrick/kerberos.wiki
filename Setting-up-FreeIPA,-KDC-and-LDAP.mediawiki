@@ -499,7 +499,7 @@ After the attributes before the objectclasses add
 add:objectClasses
 </pre>
 
-There should be no blank lines.  Now do
+There should be no blank lines.  The line with the hyphen ends the block of attributetypes.
 
 ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f dhcp.ldif
 
