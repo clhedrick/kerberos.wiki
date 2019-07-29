@@ -505,6 +505,19 @@ ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f dhcp.ldif
 
 with the LDAP admin password.
 
+config:
+<pre>
+ldap-server                 "krb1.cs.rutgers.edu";
+ldap-port                   389;
+# We do an anonymous bind                                                                                                                              
+# ldap-username             "cn=directorymanagerloginname";                                                                                            
+# ldap-password             "mypassword";                                                                                                              
+ldap-base-dn                "ou=dhcp,dc=cs,dc=rutgers,dc=edu";
+ldap-method                 dynamic;
+ldap-debug-file             "/var/log/dhcp-ldap-startup.log";
+ldap-dhcp-server-cn         "server";
+</pre>
+
 Initial setup:
 <pre>
 dn: ou=dhcp,dc=cs,dc=rutgers,dc=edu
@@ -539,7 +552,6 @@ objectClass: top
 objectClass: dhcpSubnet
 objectClass: dhcpOptions
 dhcpNetMask: 24
-dhcpRange: 128.6.26.1 128.6.26.254
 dhcpStatements: default-lease-time 600
 dhcpStatements: max-lease-time 7200
 dhcpOption: subnet-mask 255.255.255.0
