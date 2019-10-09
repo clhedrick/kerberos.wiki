@@ -2,6 +2,19 @@ Return to main: [[Kerberos]]
 
 Please see the firewall section for the primary server. Setup should be the same. I recommend setting up the firewall before putting any data on the system.
 
+I'm assuming you have a working server to copy from. Before installing ipa:
+* we do minimal Rutgers-specific configuration. just stuff mentioned here
+* tcsh, emacs, tcpdump, strace, lsof
+* we don't use renewd, so pam doesn't need to be modified
+* date sync has to work. currently we use chrony, although ipa will try to start ntp. use our normal chrony configuration
+* iptables (nftables for Centos 8). see initial installation instructions
+* we normally create a standard unprived account, though we use a separate password for these systems. Make sure it and root have the expected passwords
+
+After ipa install:
+* cron jobs; the most important are backup and /usr/local/scripts/hosts2fw/update. See main installation instructions.
+* credserv. It requires a special key table, which you can copy
+* password quality stuff. in /etc/krb5.conf, krb5-strength and plugin pwqual, and the files they refer to. Source is in the repo here. kerberos/krb5-strength-3.1/RUTGERS has instructions and /etc/krb5.conf configuration, in case you don't have an existing thing you can copy from.
+
 Make sure ntp is working. We've had issues with it. I'm currently using just ntp.rutgers.edu
 
 First install it as a client, then upgrade to server. You'll need the password to admin, as it will prompt for an admin user and password. For a replica without the CA software use the following:
