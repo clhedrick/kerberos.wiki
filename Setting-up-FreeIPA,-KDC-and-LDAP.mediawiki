@@ -302,12 +302,13 @@ attributeTypes: ( 1.3.6.1.4.1.10962.2.4.2 NAME 'csRutgersEduCredservKeytab' DE
 attributeTypes: ( 1.3.6.1.4.1.10962.2.4.1 NAME 'csRutgersEduCredservRule' DESC
   'Authorization for credserv' SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 X-ORIGIN (
   'cs.rutgers.edu' 'user defined' ) )
+attributeTypes: ( 1.3.6.1.4.1.10962.2.4.4 NAME 'dellEmcGroup' DESC 'Role for Dell switches'
+  EQUALITY caseIgnoreIA5Match SYNTAX 1.3.6.1.4.1.1466.115.121.1.26 SINGLE-VALUE )
 -
 add: objectclasses
 objectClasses: ( 1.3.6.1.4.1.10962.2.4.3 NAME 'csRutgersEduPerson' SUP top AUX
- ILIARY MAY ( csRutgersEduCredservRule $ csRutgersEduCredservKeytab $ sAMAccountName) X-ORIGIN
+ ILIARY MAY ( csRutgersEduCredservRule $ csRutgersEduCredservKeytab $ sAMAccountName $ dellEmcGroup) X-ORIGIN
   ( 'cs.rutgers.edu' 'user defined' ) )
-
 </pre>
 ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f addattr
 <pre>
@@ -430,6 +431,11 @@ changetype: modify
 add:aci
 aci: (targetfilter=(objectClass=groupOfNames))(target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Delete Own Group"; allow (delete) (userattr="creatorsName#USERDN" or userattr="owner#USERDN"); )
 
+dn: cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+add:aci
+aci: (targetattr = "dellemcgroup")(version 3.0; acl "read dell group"; allow (read,compare,search) userdn="ldap:///all";)
+-
 </pre>
 
 The first ACI allows anyone in group group-manager to read, search or add items under cn=groups, with objectclass limited to those shown (those used for groups). Without the targattrfilters constraint, they could create users. It's the object class, not the location of an entry in the tree that defines whether it's a user, a group, or something else.
@@ -439,6 +445,8 @@ The second ACI allows the person who created the group, or anyone listed as a ow
 The third ACI allows the creator or owner to see the creator attribute, which is needed to do searches. It's not normally visible.
 
 The fourth ACI allows the creator or owner to delete the group. Note that if they do so they will receive a spurious error message from ipa group-del. That's because it will try to delete any Kerberos group policy for the group. There won't be any, but the attempt will fail. It's harmless.
+
+The fifth ACI allows anyone logged in to read the dellemcgroup attribute. This is used for access control of Dell switches.
 
 Any DN that needs to see all users will need an increased search limit. E.g. the account cleanup tool will need this. I'm using wordpress.cs.rutgers.edu for testing so
 <pre>
