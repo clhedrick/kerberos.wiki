@@ -3,6 +3,7 @@ Return to main: [[Kerberos]]
 Please see the firewall section for the primary server. Setup should be the same. I recommend setting up the firewall before putting any data on the system.
 
 I'm assuming you have a working server to copy from. Before installing ipa:
+* special linux-admin and root passwords
 * we do minimal Rutgers-specific configuration. just stuff mentioned here
 * tcsh, emacs, tcpdump, strace, lsof
 * we don't use renewd, so pam doesn't need to be modified
@@ -12,9 +13,10 @@ I'm assuming you have a working server to copy from. Before installing ipa:
 
 After ipa install:
 * cron jobs; the most important are backup and /usr/local/scripts/hosts2fw/update. See main installation instructions.
+* rutgers ipa python plugin
 * credserv. It requires a special key table, which you can copy
 * password quality stuff. in /etc/krb5.conf, krb5-strength and plugin pwqual, and the files they refer to. Source is in the repo here. kerberos/krb5-strength-3.1/RUTGERS has instructions and /etc/krb5.conf configuration, in case you don't have an existing thing you can copy from.
-* radius. See instructions in the separate page on radius. Note that you'll need to copy the clients database from an existing system, and it's probably easiest to copy all of /etc/raddb.
+* radius. See instructions in the separate page on radius. Note that you'll need to copy the clients database from an existing system, and it's probably easiest to copy all of /etc/raddb and /usr/share/openradius/dictionary.dellemc.
 
 Make sure ntp is working. We've had issues with it. I'm currently using just ntp.rutgers.edu
 
