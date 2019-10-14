@@ -11,6 +11,10 @@ I'm assuming you have a working server to copy from. Before installing ipa:
 * iptables (nftables for Centos 8). see initial installation instructions
 * we normally create a standard unprived account, though we use a separate password for these systems. Make sure it and root have the expected passwords
 
+When using fake VMs, had to do
+ipa-client-install --server=krb1.cs.rutgers.edu	--realm=CS.RUTGERS.EDU --domain=cs.rutgers.edu
+because auto-discovery found the real IPA servers, which are set to not talk to us.
+
 After ipa install:
 * cron jobs; the most important are backup and /usr/local/scripts/hosts2fw/update. See main installation instructions.
 * rutgers ipa python plugin
