@@ -15,6 +15,11 @@ When using fake VMs, had to do
 ipa-client-install --server=krb1.cs.rutgers.edu	--realm=CS.RUTGERS.EDU --domain=cs.rutgers.edu
 because auto-discovery found the real IPA servers, which are set to not talk to us.
 
+yum module enable idm:DL1
+yum distro-sync
+;reboot
+yum module install idm:DL1/server
+
 After ipa install:
 * cron jobs; the most important are backup and /usr/local/scripts/hosts2fw/update. See main installation instructions.
 * rutgers ipa python plugin
