@@ -17,10 +17,13 @@ yum distro-sync
 yum module install idm:DL1/server
 
 When using fake VMs, had to do
+<pre>
 ipa-client-install --server=krb1.cs.rutgers.edu	--realm=CS.RUTGERS.EDU --domain=cs.rutgers.edu
+</pre>
 because auto-discovery found the real IPA servers, which are set to not talk to us.
 
 set krb1 to not look like ca
+<pre>
 kinit admin
 ipa-replica-install --dirsrv-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.pem \
     --dirsrv-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.key \
@@ -28,7 +31,7 @@ ipa-replica-install --dirsrv-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_
     --http-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.key \
     --skip-conncheck \
     --no-pkinit
-
+</pre>
 prompts for keys. use random keys
 
 After ipa install:
