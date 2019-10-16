@@ -50,7 +50,11 @@ dn: cn=meTokrb2.cs.rutgers.edu,cn=replica,cn=dc\3Dcs\2Cdc\3Drutgers\2Cdc\3Dedu
  ,cn=mapping tree,cn=config
 changetype: delete
 </pre>
-That will leave ruvs. To clean them up
+That will leave ruvs. To clean them up, find out the replication id by looking at /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif, e.g.
+<pre>
+nsds50ruv: {replica 4 ldap://krb1.cs.rutgers.edu:389} 588f7d78000100040000 5da
+</pre>
+That's id 4. If there's nothing there, don't bother. Do these things on both remaining servers.
 <pre>
 ldapmodify -a -D "cn=Directory Manager" -W -p 389 -h krb1.cs.rutgers.edu -x -f cleanruv
 dn: cn=clean 55, cn=cleanallruv, cn=tasks, cn=config
