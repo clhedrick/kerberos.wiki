@@ -57,7 +57,7 @@ Then "systemctl restart krb5kdc". To use this data, the client krb5.conf needs t
 </pre>
 With a hostname line for each of your kdc's. At the moment I'm doing this hack on the servers, but the clients are actually using kgetcred -a rather than kinit -n to get anonymous credentials. So I don't really use this.
 
-For both ipa-replica-install and this edit, you obviously have to use the location where your certificates actually are. It might be better to copy them, since the copies in /etc/ssl will likely get changed when you have to renew them. I'm going to suggest copying to /var/kerberos/certs, with the same filenames as the default, i.e. kdc.pem, kdc.key, cacert.pem.
+For both ipa-replica-install and this edit, you obviously have to use the location where your certificates actually are.
 
 == Test environments ==
 
