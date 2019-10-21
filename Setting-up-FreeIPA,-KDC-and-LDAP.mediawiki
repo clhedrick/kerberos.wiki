@@ -1,5 +1,11 @@
 Return to main: [[Kerberos]]
 
+In our site, this documentation should never be needed. It shows how I set up the initial server. However in no conceivable situation would we start from scratch this way. Even for a major upgrade, where we have to reinstall the servers from scratch, we pull the data from an existing server. In case of a massive failure, we'd use a backup copy of one of the VMs, get it running, and pull the data from there.
+
+However it's still useful to know what ACLs I created, what new LDAP structures, I created, etc. So I'm continuing to maintain this page. Every time I do something outside for normal IPA operations (creating users, and groups, etc) I add it to the documentation here.
+
+But for setting up a server, see the separate page on setting up a new server. We now have a simplified way, where it's mostly done by Ansible.
+
 ==WARNING==
 
 The obvious installation process, documented below, ,produces a slightly invalid configuration. The default install include a CA with a self-signed cert. We followed a process to install a commercial cert for LDAP and HTTPS. It works fine, but the upgrade scripts assume that if you have a CA, your LDAP and HTTPS certs come from your own CA. The upgrade script fails in our configuration. This is only on krb1. The process for producing a replica by default doesn't copy the CA, so the replica is CA-less and doesn't have this issue. There's some reason to think that krb1 wouldn't even be able to reboot cleanly.
