@@ -24,7 +24,15 @@ Now set up cerificates for pkinit. Unfortunately the normal commands don't let y
 ;  pkinit_anchors = FILE:/var/kerberos/krb5kdc/cacert.pem                                                                                
   pkinit_anchors = FILE:/etc/ssl/krb2_cs_rutgers_edu_ssl/intermed
 </pre>
-Then "systemctl restart krb5kdc"
+Then "systemctl restart krb5kdc". To use this data, the client krb5.conf needs the following:
+<pre>
+  pkinit_anchors = DIR:/etc/ssl/certs
+  pkinit_eku_checking = kpServerAuth
+  pkinit_kdc_hostname = krb2.cs.rutgers.edu
+</pre>
+With a hostname line for each of your kdc's. At the moment I'm doing this hack on the servers, but the clients are actually using kgetcred -a rather than kinit -n to get anonymous credentials. So I don't really use this.
+
+
 For both ipa-replica-install and this edit, you obviously have to use the location where your certificates actually are. It might be better to copy them to /var/kerberos/krb5kdc/, since the copies in /etc/ssl will likely get changed when you have to renew them. I'm going to suggest using slightly different names in /var/kerberos/krb5kdc, so IPA doesn't step on them.
 
 If you're testing this process for one KDC, you can add your hostname to /etc/hosts. But if your information isn't correct in DNS, you'll need to use the long form of ipa-client-install:
