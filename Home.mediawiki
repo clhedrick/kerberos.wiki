@@ -3,6 +3,7 @@
 * [[Account management operations]]
 * [[note on password changes]]
 * [[Setting up new server (replica) in an existing system]]
+* [[Setting up a backup server]]
 * [[Setting up proxy for home use]]
 * [[Setting up a Kerberos client, Centos 7]]
 * [[Setting up a file server]]
