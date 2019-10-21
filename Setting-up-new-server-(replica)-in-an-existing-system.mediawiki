@@ -66,3 +66,38 @@ forward-zone:
         forward-addr: 128.6.1.1
 </pre>
 That's it.
+
+== Clearing remains of old servers ==
+
+When you're doing testing you may need to delete a server and recreate it. You may also need to recover from failure. 
+
+Generally "ipa-replica-manage del SERVER" will delete the info in LDAP, including replication agreements. But I'd look at /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif. Look for all occurrences of krbx. If there are any replication agreements left, here's how to delete one:
+<pre>	
+ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f delreplication	
+dn: cn=meTokrb2.cs.rutgers.edu,cn=replica,cn=dc\3Dcs\2Cdc\3Drutgers\2Cdc\3Dedu	
+ ,cn=mapping tree,cn=config	
+changetype: delete	
+</pre>	
+That will leave ruvs. The following should show them:
+<pre>
+ipa-replica-manage list-ruv
+</pre>
+There are several options for dealing with them. The simplest is 
+<pre>
+ipa-replica-manage clean-dangling-ruv
+<pre>
+Here are manual versions of these things:
+
+Find out the replication id by looking at /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif. Here's an example:
+<pre>
+nsds50ruv: {replica 4 ldap://krb1.cs.rutgers.edu:389} 588f7d78000100040000 5da
+</pre>
+That's id 4. If there's nothing there, don't bother. Do these things on both remaining servers.	There are builtin jobs to clean these up. The following cleans up replication ID 55:
+<pre>	
+ldapmodify -a -D "cn=Directory Manager" -W -p 389 -h krb1.cs.rutgers.edu -x -f cleanruv	
+dn: cn=clean 55, cn=cleanallruv, cn=tasks, cn=config	
+objectclass: extensibleObject	
+replica-base-dn: dc=cs,dc=rutgers,dc=edu	
+replica-id: 55	
+cn: clean 55	
+</pre>	
