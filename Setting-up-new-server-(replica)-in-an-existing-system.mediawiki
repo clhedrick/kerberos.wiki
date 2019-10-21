@@ -37,6 +37,8 @@ ipa-replica-install \
 </pre>
 You'll be prompted for keys twice. Use the "kerberos / ldap key for certs" in 1Password.
 
+Obviously you should use the actual file names of your certificates. For the first file, I used the combined file, i.e. a file that starts with the system's cert, and then the intermediate certs.
+
 == PKINIT setup ==
 
 Now set up cerificates for pkinit. Unfortunately the normal commands don't let you do that using a commercial certificate. Edit /var/kerberos/krb5kdc/kdc.conf. Change two lines as follows
@@ -55,9 +57,9 @@ Then "systemctl restart krb5kdc". To use this data, the client krb5.conf needs t
   pkinit_eku_checking = kpServerAuth
   pkinit_kdc_hostname = krb2.cs.rutgers.edu
 </pre>
-With a hostname line for each of your kdc's. At the moment I'm doing this hack on the servers, but the clients are actually using kgetcred -a rather than kinit -n to get anonymous credentials. So I don't really use this.
+On the KDC, the hostname should be the local hostname. On a real client you'd have three lines, with the 3 servers.
 
-For both ipa-replica-install and this edit, you obviously have to use the location where your certificates actually are.
+To test it, do "kinit -n".
 
 == Test environments ==
 
