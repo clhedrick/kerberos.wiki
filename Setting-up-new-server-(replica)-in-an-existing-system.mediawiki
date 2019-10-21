@@ -41,7 +41,7 @@ Obviously you should use the actual file names of your certificates. For the fir
 
 == PKINIT setup ==
 
-If you find this section confusing, you can skip it. We're not currently using PKINIT for anything.
+If you find this section confusing, you can skip it. We're not currently using PKINIT for anything. It can be done right after ipa-replica-install, or you can wait and do it later.
 
 Now set up cerificates for pkinit. Unfortunately the normal commands don't let you do that using a commercial certificate. Edit /var/kerberos/krb5kdc/kdc.conf. Change two lines as follows
 <pre>
