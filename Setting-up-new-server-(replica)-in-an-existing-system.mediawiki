@@ -6,6 +6,17 @@ The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 
 
 I haven't put the IPA commands into Ansible because they depend upon the location of certificate files, and may differ if you're doing a test where DNS points the wrong place.
 
+For ansible to work, you  need to install python3 first. Test ssh linux-admin@host and get it working first. Then
+
+<pre>
+ansible-playbook -u linux-admin -k -K kdc1.yml --limit=krb1.cs.rutgers.edu
+</pre>
+
+Once you've done the IPA setup, Kerberos should work, so
+<pre>
+ansible-playbook kdc2.yml --limit=krb1.cs.rutgers.edu
+</pre>
+
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
