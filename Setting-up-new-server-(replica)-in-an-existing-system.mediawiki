@@ -85,7 +85,7 @@ ipa-replica-manage list-ruv
 There are several options for dealing with them. The simplest is 
 <pre>
 ipa-replica-manage clean-dangling-ruv
-<pre>
+</pre>
 Here are manual versions of these things:
 
 Find out the replication id by looking at /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif. Here's an example:
