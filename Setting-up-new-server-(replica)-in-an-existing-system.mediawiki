@@ -39,6 +39,8 @@ You'll be prompted for keys twice. Use the "kerberos / ldap key for certs" in 1P
 
 Obviously you should use the actual file names of your certificates. For the first file, I used the combined file, i.e. a file that starts with the system's cert, and then the intermediate certs.
 
+Once a replica is set up, it should have the service credserv/HOST in its krb5.keytab. Make sure to add that service to the role "Rutgers Credserv Service".
+
 == PKINIT setup ==
 
 If you find this section confusing, you can skip it. We're not currently using PKINIT for anything. It can be done right after ipa-replica-install, or you can wait and do it later.
