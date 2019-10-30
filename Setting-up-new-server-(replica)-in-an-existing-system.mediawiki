@@ -22,6 +22,12 @@ If you're doing all 3 servers, you'll be left with the 3 talking to each other, 
 ipa topologysegment-add domain --leftnode=krb1.cs.rutgers.edu --rightnode=krb4.cs.rutgers.edu
 </pre>
 
+In order for credserv to work, you need to skinit as an administrator and do
+<pre>
+ipa role-add-member "Rutgers Credserv Service" --services=credserv/krb1.cs.rutgers.edu
+</pre>
+
+for all kdcs.
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
