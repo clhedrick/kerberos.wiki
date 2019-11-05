@@ -98,6 +98,8 @@ forward-zone:
 </pre>
 That's it.
 
+Once you have the system set up with the hostname of the real KDC you should be able to start ipa as normal. I've only seen one issue. Sometimes when starting from a snapshot, /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif is missing. This is the top-level data file for LDAP, so LDAP won't start if it's missing. I have a cron job that saves this file in /var/lib/ipa/backup/dse.ldif. So if it's missing you can restore it from that copy. In one case I restored it by taking it from the corresponding production server.
+
 == Clearing remains of old servers ==
 
 When you're doing testing you may need to delete a server and recreate it. You may also need to recover from failure. 
