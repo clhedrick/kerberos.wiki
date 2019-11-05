@@ -2,7 +2,7 @@ Return to main: [[Kerberos]]
 
 This page describes setting up a new server where you have access to an existing server with the data. That's called creating a replica. You can completely replace the servers by killing each one and recreating it as a replica. As long as one server with the data is always left you can kill the rest and recreate them.
 
-The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 8 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff. See https://github.com/clhedrick/kerberos-ansible for the ansible setup. (It is missing our key tables, for obvious reasons. Those will have to come from the production servers.) You'll also need the ansible host file. Here's what ours currently looks like:
+The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 8 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff. See https://github.com/clhedrick/kerberos-ansible for the ansible setup. (It is missing our key tables, for obvious reasons. Those will have to come from the production servers.) (Our ansible setup has some extra things you won't need unless you're using our extra services. So look at the yml files to make sure they do what you want.) You'll also need the ansible host file. Here's what ours currently looks like:
 <pre>
 krb1.cs.rutgers.edu
 krb2.cs.rutgers.edu
