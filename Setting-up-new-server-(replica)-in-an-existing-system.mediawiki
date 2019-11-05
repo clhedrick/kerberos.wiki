@@ -73,7 +73,9 @@ To test it, do "kinit -n".
 
 == Test environments ==
 
-If you're testing this process for one KDC, you can add your hostname to /etc/hosts. But if your information isn't correct in DNS, you'll need to use the long form of ipa-client-install:
+I set up a test copy of our 3 servers by duplicating snapshots of the production servers. The issue here is that the hostnames of the KDCs are built into a lot of the LDAP data. There's no practical way to rename a KDC. So instead I set up the tests systems to think they're the actual KDC hosts.
+
+If you're testing this process for one KDC, this is easy. You just add your IP address with the name of the host you're pretending to be in /etc/hosts. But if your information isn't correct in DNS, you'll need to use the long form of ipa-client-install:
 <pre>
 ipa-client-install --domain=cs.rutgers.edu --server=XXXX --realm=CS.RUTGERS.EDU
 </pre>
@@ -88,7 +90,7 @@ For a full test, you can set up your own DNS server that has entries for your te
 	local-data: "183.157.6.128.in-addr.arpa. IN PTR  krb2.cs.rutgers.edu"
         local-data: "184.157.6.128.in-addr.arpa. IN PTR  krb4.cs.rutgers.edu"
 </pre>
-In the section about forward zones, add 
+For any other hostnames, of course you want the DNS server to give the real data. The easiest approach is for unbound to forward the request to your normal DNS servers, in our case 128.6.1.1. In the section about forward zones, add 
 <pre>
 forward-zone:
 	name: "."
