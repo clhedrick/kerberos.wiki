@@ -2,9 +2,17 @@ Return to main: [[Kerberos]]
 
 This page describes setting up a new server where you have access to an existing server with the data. That's called creating a replica. You can completely replace the servers by killing each one and recreating it as a replica. As long as one server with the data is always left you can kill the rest and recreate them.
 
-The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 8 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff.
+The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 8 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff. See https://github.com/clhedrick/kerberos-ansible for the ansible setup. (It is missing our key tables, for obvious reasons. Those will have to come from the production servers.) You'll also need the ansible host file. Here's what ours currently looks like:
+<pre>
+krb1.cs.rutgers.edu
+krb2.cs.rutgers.edu
+krb4.cs.rutgers.edu
+[all:vars]
+kdc_ips=x.x.x.x,y.y.y.y,z.z.z.z
+</pre>
+kdc_ips should the IP addresses of the KDCs. If this is a test setup, it's the IP addresses of the test servers.
 
-I haven't put the IPA commands into Ansible because they depend upon the location of certificate files, and may differ if you're doing a test where DNS points the wrong place.
+I haven't put the IPA commands into Ansible because they depend upon the location of certificate files, and may differ if you're doing a test where DNS points to the production servers rather than your test servers.
 
 For ansible to work, you  need to install python3 first. Test ssh linux-admin@host and get it working first. Also check the hostname to make sure it's right. Then
 
