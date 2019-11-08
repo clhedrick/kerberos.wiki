@@ -519,7 +519,34 @@ ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f dhcp.ldif
 
 with the LDAP admin password.
 
-config:
+You will also want to index two attributes, to speed up searches done by the DHCP code. Created index.ldif
+<pre>
+dn: cn=dhcpHWAddress,cn=index,cn=userRoot,cn=ldbm database,cn=plugins,cn=config
+changetype: add
+cn: dhcpHWAddress
+nsIndexType: pres
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+
+dn: cn=dhcpClassData,cn=index,cn=userRoot,cn=ldbm database,cn=plugins,cn=config
+changetype: add
+cn: dhcpClassData
+nsIndexType: pres
+nsIndexType: eq
+nsSystemIndex: false
+objectClass: top
+objectClass: nsIndex
+</pre>
+and load using
+<pre>
+ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f index
+sudo db2index.pl -D "cn=Directory Manager" -n userRoot -t dhcpHWAddress -w -
+</pre>
+You must do this on each server. You'll also want to do db2index for dhcpClassData if there is any existing data.
+
+DHCP config:
 <pre>
 ldap-server                 "krb1.cs.rutgers.edu";
 ldap-port                   389;
