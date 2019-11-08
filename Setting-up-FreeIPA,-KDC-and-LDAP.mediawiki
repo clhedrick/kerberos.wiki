@@ -608,6 +608,9 @@ dhcpHWAddress: ethernet 00:0c:29:af:cb:ca
 dhcpStatements: fixed-address 128.6.26.62
 </pre>
 
+DHCP hosts are maintained by the account web application. I have also added commands to the ipa command-line tool to maintain all the LDAP data. See dhcp.py in the ansible setup. This code requires each kdc to have a copy of dhcpd. That's installed an a working directory created by the ansible script kdc2.yml. In addition to needing dhcpd installed, you need the directory /var/lib/dhcptest, protected 01777. (dhcpd is run in an enviornment with its own /tmp. You could probably put the files in /tmp, but debugging is hard because you can't see that from outside httpd.)
+
+
 ===pw quality rules===
 See [[Setting up pw quality check]]
 
