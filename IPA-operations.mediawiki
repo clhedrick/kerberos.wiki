@@ -211,6 +211,20 @@ Note that for the builtin IPA 2FA, the actual 2FA implementation is done by a pl
 * The daemon is ipa-otpd
 * It doesn't seem to have a log file. I'm not sure it even has configuration.
 
+== Update certs ==
+
+<pre>
+ipa-server-certinstall -w -d mysite.key mysite.crt
+systemctl restart httpd.service
+systemctl restart dirsrv@CS-RUTGERS-EDU
+</pre>
+
+Assuming that the kdc is also using commercial certs, 
+* in var/kerberos/certs/, update cacert.pem  kdc.crt  kdc.key
+<pre>
+systemctl restart krb5kdc
+</pre>
+
 == Things fail, and it's 2038 ==
 
 The date used in the Kerberos system rolls over in 2038. IPA should have fixed this, and so should the major distributions. But it's possible something has been omitted. Particularly in my code. In 2037 you should probably do some testing. There's a different rollover in 2106. It's going to require changing data structures. One hopes that by that time the community has fixed things. The fix to 2038 will be to specific pieces of code. For 2106 the structures will have to be made bigger, and everything will have to be recompiled.
