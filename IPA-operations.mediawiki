@@ -218,15 +218,15 @@ See if the CA's cert chain has changed. Get the intermediate file for the new ce
 to see the current chain. This may have other stuff in it too. At the moment the chain is addtrust, usertrust, and internet2. Look at each one with a command like
 * certutil -d /etc/ipa/nssdb/ -L -n addtrust
 Look for the fingerprint, currently the SHA-1 version. Now for the corresponding file in the new cert chain do
-* openssl x509 -in FILE
+* openssl x509 -in FILE -fingerprint
 Look at the fingerprint and compare them.
 
-If any of the certs in the new chain aren't there, pick a nickname that isn't and use and do
+If any of the certs in the new chain aren't there, pick a nickname that isn't in use and do
 <pre>
 ipa-cacert-manage -p ADMIN_PASSWORD -n NICKNAME -t C,, install ca.crt
 ipa-certupdate
 </pre>
-You need to do this separately for each cert in the chain that's not already there.
+You need to do this separately for each cert in the chain that's not already there, start with the cert for the top level CA.
 
 Once the chain is OK, you can import the new cert for the server:
 <pre>
@@ -234,6 +234,7 @@ ipa-server-certinstall -w -d mysite.key mysite.crt
 systemctl restart httpd.service
 systemctl restart dirsrv@CS-RUTGERS-EDU
 </pre>
+Sometimes the dir server (ns-slapd) is in a loop and won't stop. You may need to do kill -9.
 
 Assuming that the kdc is also using commercial certs, 
 * in var/kerberos/certs/, update cacert.pem  kdc.crt  kdc.key
