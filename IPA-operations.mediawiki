@@ -213,6 +213,22 @@ Note that for the builtin IPA 2FA, the actual 2FA implementation is done by a pl
 
 == Update certs ==
 
+See if the CA's cert chain has changed. Get the intermediate file for the new cert and break it into separate certs.
+* certutil  -d /etc/ipa/nssdb/ -L
+to see the current chain. This may have other stuff in it too. The chain is addtrust, usertrust, and internets. Look at with a command like
+* certutil -d /etc/ipa/nssdb/ -L -n addtrust
+Look for the fingerprint, currently the SHA-1 version. Now for the corresponding file in the new cert chain do
+* openssl x509 -in FILE
+Look at the fingerprint and compare them.
+
+If any of the certs in the chain are new, pick a nickname that isn't and use and do
+<pre>
+ipa-cacert-manage -p ADMIN_PASSWORD -n NICKNAME -t C,, install ca.crt
+ipa-certupdate
+</pre>
+You need to do this separately for each cert in the chain that's not already there.
+
+Once the chain is OK, you can import the new cert for the server:
 <pre>
 ipa-server-certinstall -w -d mysite.key mysite.crt
 systemctl restart httpd.service
