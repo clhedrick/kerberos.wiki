@@ -18,6 +18,13 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 
 For ansible to work, you  need to install python3 first. Test ssh linux-admin@host and get it working first. Also check the hostname to make sure it's right. Then
 
+first do
+<pre>
+ipa-replica-manage dnarange-show
+</pre>
+
+in case we need to put the range back. At this point I'm not sure.
+
 <pre>
 ansible-playbook -u linux-admin -k -K kdc1.yml --limit=krb1.cs.rutgers.edu
 </pre>
