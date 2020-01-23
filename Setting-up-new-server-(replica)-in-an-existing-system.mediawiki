@@ -142,3 +142,18 @@ replica-base-dn: dc=cs,dc=rutgers,dc=edu
 replica-id: 55	
 cn: clean 55	
 </pre>	
+
+== issues ==
+
+Updating from 7, first had to disable CA service on krb1, or the replica wouldn't accept certs. on krb1:
+<pre>
+ldapmodify -Y GSSAPI < noca
+
+dn: cn=CA,cn=krb1.cs.rutgers.edu,cn=masters,cn=ipa,cn=etc,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+delete:ipaConfigString
+ipaConfigString: enabledService
+ipaConfigString: caRenewalMaster
+</pre>
+
+The key tables aren't on config.lcsr for obvious reasons, so kdc2.yml failed. Transfered keytables by hand and temporarily removed from from the yml
