@@ -27,7 +27,7 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 == Ansible installation ==
 
 <pre>
-ansible-playbook -u linux-admin -k -K kdc1.yml --limit=krb1.cs.rutgers.edu
+ansible-playbook -u linux-admin -k -K kdc1.yml --limit=krb1.cs.rutgers.edu --become-method=su
 </pre>
 
 Once you've done the IPA setup, Kerberos should work, so
