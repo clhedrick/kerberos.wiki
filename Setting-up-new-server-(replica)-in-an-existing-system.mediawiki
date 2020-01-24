@@ -16,14 +16,15 @@ kdc_ips should the IP addresses of the KDCs. If this is a test setup, it's the I
 
 I haven't put the IPA commands into Ansible because they depend upon the location of certificate files, and may differ if you're doing a test where DNS points to the production servers rather than your test servers.
 
-For ansible to work, you  need to install python3 first. Test ssh linux-admin@host and get it working first. Also check the hostname to make sure it's right. Then
+== Preliminary steps ==
 
-first do
-<pre>
-ipa-replica-manage dnarange-show
-</pre>
+# On the old system, before you take it down, do "ipa-replica-manage dnarange-show" and save the results
+# Install python3
+# Verify you can do ssh linux-admin@host from where you have the ansible files
+# Put the certificate, intermediate file and key on the machine
+# Put /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab on the machine. They aren't in ansible for security reasons.
 
-in case we need to put the range back. At this point I'm not sure.
+== Ansible installation ==
 
 <pre>
 ansible-playbook -u linux-admin -k -K kdc1.yml --limit=krb1.cs.rutgers.edu
@@ -45,6 +46,17 @@ ipa role-add-member "Rutgers Credserv Service" --services=credserv/krb1.cs.rutge
 </pre>
 
 for all kdcs.
+
+Installing a new replica leaves it without the randomly chosen range for new UIDs and GIDs. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
+
+<pre>
+ipa group-add tempgroup
+ipa group-del tempgroup
+ipa-replica-manage dnarange-show
+</pre>
+
+Make sure it has allocated a range that's close to the other servers. If not, you may want to do ipa-replica-manage dnarange-set.
+
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
