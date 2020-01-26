@@ -19,7 +19,7 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 == Preliminary steps ==
 
 # At some point change linux-admin and root passwords to special kerberos ones
-# Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
+
 # Install python3
 # Verify you can do ssh linux-admin@host from where you have the ansible files
 # Put the certificate, intermediate file and key on the machine
@@ -64,6 +64,7 @@ Now for IPA commands. If the servers you're setting up are in DNS, it's easy
 
 # On the old system, before you take it down, do "ipa-replica-manage dnarange-show" and save the results
 # make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and kill it if it exists. If the install fails, do this before every reinstall
+# Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
 
 <pre>
 ipa-client-install
