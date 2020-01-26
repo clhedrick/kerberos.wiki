@@ -19,7 +19,7 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 == Preliminary steps ==
 
 # At some point change linux-admin and root passwords to special kerberos ones
-# On the old system, before you take it down, do "ipa-replica-manage dnarange-show" and save the results
+# Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
 # Install python3
 # Verify you can do ssh linux-admin@host from where you have the ansible files
 # Put the certificate, intermediate file and key on the machine
@@ -61,6 +61,10 @@ Make sure it has allocated a range that's close to the other servers. If not, yo
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
+
+# On the old system, before you take it down, do "ipa-replica-manage dnarange-show" and save the results
+# make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and kill it if it exists. If the install fails, do this before every reinstall
+
 <pre>
 ipa-client-install
 kinit admin
@@ -71,7 +75,7 @@ ipa-replica-install \
     --http-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.key \
     --no-pkinit
 </pre>
-You'll be prompted for keys twice. Use the "kerberos / ldap key for certs" in 1Password.
+You'll be prompted for keys twice. Currently hit CR, but it's possible you'd need to use the "kerberos / ldap key for certs" in 1Password.
 
 Obviously you should use the actual file names of your certificates. For the first file, I used the combined file, i.e. a file that starts with the system's cert, and then the intermediate certs.
 
