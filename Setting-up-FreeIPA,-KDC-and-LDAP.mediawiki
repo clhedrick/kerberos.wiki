@@ -767,6 +767,22 @@ AuthenticationMethods gssapi-with-mic
 
 This allows the sync to be triggered by principal enroll/config.lcsr.rutgers.edu@CS.RUTGERS.EDU
 
+== TLS ==
+
+To support old code we have temporarily had to support TLS1.0. The system won't support SSL. TLS1.0 is the lowest it will go. However we've configured it for SSL2, because attempts to configure TLS1.0 failed. The system doesn't actually use SSL.
+
+In /etc/crypto-policies/back-ends/nss.config, change "tls-version-min=tls1.2" to "tls-version-min=ssl2".
+
+Stop the system. In /etc/dirsrv/slap*/dse.ldif change cn=encryption,cn=config to have the following
+
+<pre>
+nsSSL3: on
+nsSSL2: on
+sslVersionMin: SSL2
+</pre>
+
+Restart. This can probably be done with ldapmodify.
+
 == TODO ==
 
 Immediate
