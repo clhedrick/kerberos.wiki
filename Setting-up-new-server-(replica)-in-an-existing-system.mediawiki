@@ -85,6 +85,16 @@ Make sure it has allocated a range that's close to the other servers. If not, yo
 
 5) See the section below on PKINIT setup. This is needed for "kinit -n" to work. However we currently using "kgetcred -a", so this isn't actually used. I still recommend doing it.
 
+== Tests ==
+
+On the new KDC
+
+1) kinit with a user that doesn't use two factor.
+2) skinit with a user that uses two factor
+3) kinit or skinit with some user and do "kgetcred -l". It's best to do this with a user that has information registered. You can do "kgetcred -r" on one of our servers to do that.
+4) verify that "kgetcred -a" gives you a certificate as the anonymous user
+5) after a day, verify that the cron jobs are all working.
+
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
