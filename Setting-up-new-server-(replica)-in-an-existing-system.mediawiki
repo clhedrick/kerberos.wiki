@@ -83,6 +83,8 @@ ipa-replica-manage dnarange-show
 
 Make sure it has allocated a range that's close to the other servers. If not, you may want to do ipa-replica-manage dnarange-set.
 
+5) See the section below on PKINIT setup. This is needed for "kinit -n" to work. However we currently using "kgetcred -a", so this isn't actually used. I still recommend doing it.
+
 == IPA setup commands ==
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
