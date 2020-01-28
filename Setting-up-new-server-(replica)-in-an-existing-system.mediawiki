@@ -42,10 +42,17 @@ ansible-playbook -u linux-admin -k -K kdc2.yml --limit=krb1.cs.rutgers.edu --bec
 
 These need to be done when kinit'ed as admin. That's why they're not in ansible
 
-1) If you're doing all 3 servers, you'll be left with the 3 talking to each other, but just pairwise. You'll need to connect the remaining two. You'll need something like this:
+1) If you're doing all 3 servers, you'll be left with the 3 talking to each other, but just pairwise. You'll need to connect the remaining two. First do this to see what the current setup is
+<pre>
+ipa topologysegment-find domain
+</pre>
+
+There should be three agreements, bidirectional between each pair. Probably one is missing. If so, add it:
 <pre>
 ipa topologysegment-add domain --leftnode=krb1.cs.rutgers.edu --rightnode=krb4.cs.rutgers.edu
 </pre>
+
+Sometimes the install process creates a one-directional sync. Kill it with "ipa topologysegment-del domain NAME" and recreate it using the previous commmand. NAME is the name of the segment as shown by "ipa topologysegment-find domain".
 
 2) In order for credserv to work, you need to skinit as an administrator and do
 <pre>
