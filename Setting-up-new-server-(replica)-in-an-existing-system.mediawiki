@@ -41,19 +41,19 @@ ansible-playbook kdc2.yml --limit=krb1.cs.rutgers.edu
 
 These need to be done when kinit'ed as admin. That's why they're not in ansible
 
-# If you're doing all 3 servers, you'll be left with the 3 talking to each other, but just pairwise. You'll need to connect the remaining two. You'll need something like this:
+1) If you're doing all 3 servers, you'll be left with the 3 talking to each other, but just pairwise. You'll need to connect the remaining two. You'll need something like this:
 <pre>
 ipa topologysegment-add domain --leftnode=krb1.cs.rutgers.edu --rightnode=krb4.cs.rutgers.edu
 </pre>
 
-# In order for credserv to work, you need to skinit as an administrator and do
+2) In order for credserv to work, you need to skinit as an administrator and do
 <pre>
 ipa role-add-member "Rutgers Credserv Service" --services=credserv/krb1.cs.rutgers.edu
 </pre>
 
 for all kdcs.
 
-# The accounts web app needs to be able to set user passwords. IN order to do that, it needs to be defined as a password sync application. Unfortunately this configuration is per-server. So it has to be done on all new servers. As admin
+3) The accounts web app needs to be able to set user passwords. IN order to do that, it needs to be defined as a password sync application. Unfortunately this configuration is per-server. So it has to be done on all new servers. As admin
 do "ldapmodify -Y GSSAPI <sync.ldif" 
 <pre>
 dn: cn=ipa_pwd_extop,cn=plugins,cn=config
@@ -64,7 +64,7 @@ passSyncManagersDNs: krbprincipalname=http/test-services.cs.rutgers.edu@CS.RUTGE
 passSyncManagersDNs: uid=hedrick.admin,cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu
 </pre>
 
-# Installing a new replica leaves it without the randomly chosen range for new UIDs and GIDs. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
+4) Installing a new replica leaves it without the randomly chosen range for new UIDs and GIDs. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
 
 <pre>
 ipa group-add tempgroup
