@@ -24,7 +24,7 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 # Install python3
 # Verify you can do ssh linux-admin@host from where you have the ansible files
 # Put the certificate, intermediate file and key on the machine
-# Put /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab on the machine. They aren't in ansible for security reasons.
+# Put /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab and /etc/scripts.keytab on the machine. They aren't in ansible for security reasons. (I think scripts may no longer be used, but I can't be sure.)
 
 == Ansible installation ==
 
@@ -89,11 +89,11 @@ Make sure it has allocated a range that's close to the other servers. If not, yo
 
 On the new KDC
 
-1) kinit with a user that doesn't use two factor.
-2) skinit with a user that uses two factor
-3) kinit or skinit with some user and do "kgetcred -l". It's best to do this with a user that has information registered. You can do "kgetcred -r" on one of our servers to do that.
-4) verify that "kgetcred -a" gives you a certificate as the anonymous user
-5) after a day, verify that the cron jobs are all working.
+# kinit with a user that doesn't use two factor.
+# skinit with a user that uses two factor
+# kinit or skinit with some user and do "kgetcred -l". It's best to do this with a user that has information registered. You can do "kgetcred -r" on one of our servers to do that.
+# verify that "kgetcred -a" gives you a certificate as the anonymous user
+# after a day, verify that the cron jobs are all working.
 
 == IPA setup commands ==
 
