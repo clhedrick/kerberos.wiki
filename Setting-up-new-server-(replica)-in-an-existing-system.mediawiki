@@ -208,7 +208,7 @@ cn: clean 55
 
 == issues ==
 
-Updating from 7, first had to disable CA service on krb1, or the replica wouldn't accept certs. on krb1:
+1) Updating from 7, first had to disable CA service on krb1, or the replica wouldn't accept certs. This shouldn't be an issue in the future, since none of the new servers is set up as a CA. on krb1:
 <pre>
 ldapmodify -Y GSSAPI < noca
 
@@ -219,9 +219,9 @@ ipaConfigString: enabledService
 ipaConfigString: caRenewalMaster
 </pre>
 
-The key tables aren't on config.lcsr for obvious reasons, so kdc2.yml failed. Transfered keytables by hand and temporarily removed from from the yml
+2) The key tables aren't on config.lcsr for obvious reasons, so kdc2.yml failed. Transfered keytables by hand and temporarily removed from from the yml
 
-Somehow ended up with a one-way replication agreement.
+3) Somehow ended up with a one-way replication agreement.
 
 ipa topologysegment-find domain
 
