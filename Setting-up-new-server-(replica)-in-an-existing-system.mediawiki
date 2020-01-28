@@ -54,7 +54,7 @@ ipa role-add-member "Rutgers Credserv Service" --services=credserv/krb1.cs.rutge
 for all kdcs.
 
 3) The accounts web app needs to be able to set user passwords. IN order to do that, it needs to be defined as a password sync application. Unfortunately this configuration is per-server. So it has to be done on all new servers. As admin
-do "ldapmodify -Y GSSAPI <sync.ldif" 
+do "ldapmodify -Y GSSAPI < sync.ldif" 
 <pre>
 dn: cn=ipa_pwd_extop,cn=plugins,cn=config
 changetype: modify
@@ -62,6 +62,7 @@ add: passSyncManagersDNs
 passSyncManagersDNs: krbprincipalname=http/services.cs.rutgers.edu@CS.RUTGERS.EDU,cn=services,cn=accounts,dc=cs,dc=rutgers,dc=edu
 passSyncManagersDNs: krbprincipalname=http/test-services.cs.rutgers.edu@CS.RUTGERS.EDU,cn=services,cn=accounts,dc=cs,dc=rutgers,dc=edu
 passSyncManagersDNs: uid=hedrick.admin,cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu
+
 </pre>
 
 4) Installing a new replica leaves it without the randomly chosen range for new UIDs and GIDs. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
