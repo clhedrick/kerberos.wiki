@@ -99,7 +99,7 @@ On the new KDC
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
 
-# make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and kill it if it exists. If the install fails, do this before every reinstall
+# make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and "ipa service-show HTTP/SERVER" and kill either one if it exists. If the install fails, do this before every reinstall
 # Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
 
 <pre>
@@ -237,9 +237,9 @@ ipa topologysegment-add domain --leftnode=krb2.cs.rutgers.edu --rightnode=krb4.c
 
 When installing krb4, several problems.
 
-1. when old remnants of krb4 weren't out of the database, lots of permission failures Make sure the host is deleted, and ldap/krbx.cs.rutgers.edu, hosts/krbx.cs.rutgers.edu don't exist. 
+1) when old remnants of krb4 weren't out of the database, lots of permission failures Make sure the host is deleted, and ldap/krbx.cs.rutgers.edu, hosts/krbx.cs.rutgers.edu don't exist. 
 
-2. The biggie is a failure
+2) The biggie is a failure
 
 <pre>
 Restart of krb5kdc.service complete
@@ -335,4 +335,25 @@ On the primary, open /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif. Look for
 nsslapd-rootpw: {SSHA}
 </pre>
 It should be under cn=config. Now shutdown ipa on the new server (ipactl stop), edit /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif, and replace that line with the one you copied from the original server. Restart ipa.
+
+
+3) After the system went into production, we found that the ipa commmand failed for some systems. It turned out that these systems were talking to krb4 for the IPA command, but getting authentication from a different system. During installation, the Kerberos data for the principal HTTP/krb4.cs.rutgers.edu had failed to propagate to the other systems, probably because they already had entries for that principal that hadn't been deleted when the original server was deleted. To fix it, do
+<pre>
+ldapsearch -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost krbprincipalname=HTTP/krb4.cs.rutgers.edu@CS.RUTGERS.EDU krbprincipalkey
+</pre>
+on the system that is giving errors for ipa, in this case krb4. Do the same command on a different system. If this is the problem, you'll get different values for krbprincipalkey. You need to put the right value, which is the one on the system itself (krb4 in this case) on one of the other systems. It will propagate automatically to all of them.
+
+<pre>
+ldapmodify -ZZ -x -D "cn=Directory Manager" -W -H ldap://localhost -f fixhttp
+
+dn: krbprincipalname=HTTP/krb4.cs.rutgers.edu@CS.RUTGERS.EDU,cn=services,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype:modify
+replace:krbprincipalkey
+krbprincipalkey:: xxxx
+</pre>
+Of course adjust the hostname in the file. Both commands will prompt for the Directory Manager password.
+
+Note that krbprincipalkey is binary data. The ldapsearch and ldapmodify commands give it in base64. The "::" after the attribute name indicates that the value is base64.
+
+
 
