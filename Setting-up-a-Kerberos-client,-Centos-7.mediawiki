@@ -1,5 +1,7 @@
 Return to main: [[Kerberos]]
 
+I think this page is useful, through the section "SERVICES AND PROGRAMS". Starting there, it documents Rutgers-specific software. Source for it is in this site. Man pages are maintained. However it's now installed using ansible. (Currently the ansible scripts are available at https://github.com/clhedrick/kerberos-ansible.) So manual instructions here are likely out of date. To see how we actually set up clients, you'd need to look at the ansible scripts. Those are currently used for Centos 7 and 8, and Ubuntu 18 (though until recently we also did Ubuntu 14; there's a pretty good chance it would still work there).
+
 This information is for people who need to set up manually. We're currently using ansible to set up. There are lots of details, not all of which are here. We have an ansible setup that can handle Centos 6 and 7, Ubuntu 14, and SLES 12. I'd be happy to give anyone a copy of the files.
 
 I've only gotten this to work on Centos 7. On Centos 5 you could probably get to work for users who don't use OTP, but I recommend using pam_ldap pointing to the kdc for Centos 5 and Solaris.
