@@ -339,7 +339,7 @@ In GUI,
 * Add credserv/krb1.cs.rutgers.edu to that role; also krb2 when it's created
 * Edit Permission System: Read User Standard Attributes, add sAMAccountName
 
-To allow the UI to manipulate samaccountname, as well as attributes we use for group management, and give it the right value by default, create a file /usr/lib/python2.7/site-packages/ipaserver/plugins/rutgers.py
+To allow the UI to manipulate samaccountname, as well as attributes we use for group management, and give it the right value by default, create a file /usr/lib/python2.7/site-packages/ipaserver/plugins/rutgers.py. In addition, it supplies a default GID and email address, and some other things.
 <pre>
 from ipaserver.plugins import user
 from ipaserver.plugins import group
@@ -353,14 +353,6 @@ user.user.takes_params = user.user.takes_params + (
  ),
 )
 user.user.default_attributes.append('samaccountname')
-
-def useradd_precallback(self, ldap, dn, entry, attrs_list,
-*keys, **options):
-    if 'samaccountname' not in entry.keys():
-        entry['samaccountname'] = entry['uid']
-    return dn
-
-user.user_add.register_pre_callback(useradd_precallback)
 
 group.group.takes_params = group.group.takes_params + (
  Str('businesscategory*',
@@ -382,9 +374,13 @@ def useradd_precallback(self, ldap, dn, entry, attrs_list,
 *keys, **options):
     if 'samaccountname' not in entry.keys():
         entry['samaccountname'] = entry['uid']
+    if 'mail' not in entry.keys():
+        entry['mail'] = entry['uid'] + '@rutgers.edu'
+    if 'gidnumber' not in entry.keys():
+        entry['gidnumber'] = '1234'
     return dn
 
-user.user_add.register_pre_callback(useradd_precallback)
+user.user_add.register_pre_callback(useradd_precallback, first=True)
 
 # For some reason this ignores the text in cli_name and label
 
