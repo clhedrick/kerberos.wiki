@@ -219,7 +219,8 @@ ipa-server-certinstall -w -d mysite.key mysite.crt
 systemctl restart httpd.service
 systemctl restart dirsrv@CS-RUTGERS-EDU
 </pre>
-For mysite.crt I used the file with the whole CA chain, but I think you don't need it. Note that it doesn't accept certificates with multiple subjects. If you need to update the CAs, read on. (However the rest of this section hasn't been tested for the newest version of IPA.
+For mysite.crt I used the file with the whole CA chain, but I think you don't need it. Note that it doesn't accept certificates with multiple subjects. If you need to update the CAs, read on. (However the rest of this section hasn't been tested for the newest version of IPA. As if Centos 8.1, the documentation still claims this is right.)
+
 
 See if the CA's cert chain has changed. Get the intermediate file for the new cert and break it into separate certs. Now do
 * certutil  -d /etc/ipa/nssdb/ -L
