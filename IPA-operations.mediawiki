@@ -213,6 +213,14 @@ Note that for the builtin IPA 2FA, the actual 2FA implementation is done by a pl
 
 == Update certs ==
 
+With commercial certifications, as long as system still trusts the CA, the only thing you need is
+<pre>
+ipa-server-certinstall -w -d mysite.key mysite.crt
+systemctl restart httpd.service
+systemctl restart dirsrv@CS-RUTGERS-EDU
+</pre>
+For mysite.crt I used the file with the whole CA chain, but I think you don't need it. Note that it doesn't accept certificates with multiple subjects. If you need to update the CAs, read on. (However the rest of this section hasn't been tested for the newest version of IPA.
+
 See if the CA's cert chain has changed. Get the intermediate file for the new cert and break it into separate certs. Now do
 * certutil  -d /etc/ipa/nssdb/ -L
 to see the current chain. This may have other stuff in it too. At the moment the chain is addtrust, usertrust, and internet2. Look at each one with a command like
