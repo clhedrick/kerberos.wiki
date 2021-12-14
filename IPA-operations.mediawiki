@@ -219,7 +219,7 @@ ipa-server-certinstall -w -d mysite.key mysite.crt
 systemctl restart httpd.service
 systemctl restart dirsrv@CS-RUTGERS-EDU
 </pre>
-For mysite.crt I used the file with the whole CA chain, but I think you don't need it. If you need to update the CAs, read on. (However the rest of this section hasn't been tested for the newest version of IPA. As if Centos 8.1, the documentation still claims this is right.)
+For mysite.crt use just the server cert. It will fail if you include the chain, at least in Redhat 8.4. (It wasn't always that way.) If you need to update the CAs, read on. (However the rest of this section hasn't been tested for the newest version of IPA. As if Centos 8.1, the documentation still claims this is right.)
 
 The command doesn't recognize alternate subjects. So you can't use the same certificate for all 3 servers.
 
