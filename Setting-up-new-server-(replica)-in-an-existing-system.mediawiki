@@ -152,22 +152,16 @@ ipa-client-install --domain=cs.rutgers.edu --server=XXXX --realm=CS.RUTGERS.EDU
 </pre>
 where xxxx is the server you're going to get data from. To avoid touching the production servers, I bring up a copy of one of the KDCs, editing /etc/hosts to have the IP address of the fake copy, and then point the test server at that copy. For safety, I make sure that the firewall rules on the production server don't allow connections from the test servers.
 
-For a full test, you can set up your own DNS server that has entries for your test servers. I used unbound for this. In the section for local-data, add the data for your fake servers, e.g.
+For a full test, you can set up your own DNS server that has entries for your test servers. Our current ubuntu systems use systemd-resolved. To use such a system as a fake DNS server, add to /etc/systemd/resolved.conf
+
 <pre>
-        local-data: "krb1.cs.rutgers.edu. IN A 128.6.157.187"
-	local-data: "krb2.cs.rutgers.edu. IN A 128.6.157.183"
-        local-data: "krb4.cs.rutgers.edu. IN A 128.6.157.184"
-        local-data: "187.157.6.128.in-addr.arpa. IN PTR  krb1.cs.rutgers.edu"
-	local-data: "183.157.6.128.in-addr.arpa. IN PTR  krb2.cs.rutgers.edu"
-        local-data: "184.157.6.128.in-addr.arpa. IN PTR  krb4.cs.rutgers.edu"
+ReadEtcHosts=yes
+DNSStubListener=yes
+DNSStubListenerExtra=128.6.26.16
 </pre>
-For any other hostnames, of course you want the DNS server to give the real data. The easiest approach is for unbound to forward the request to your normal DNS servers, in our case 128.6.1.1. In the section about forward zones, add 
-<pre>
-forward-zone:
-	name: "."
-        forward-addr: 128.6.1.1
-</pre>
-That's it.
+where 128.6.26.16 is the address of that system. Then add the fake krb1, 2, and 4 to /etc/hosts.
+
+Restart systemd-resolved.
 
 Once you have the system set up with the hostname of the real KDC you should be able to start ipa as normal. I've only seen one issue. Sometimes when starting from a snapshot, /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif is missing. This is the top-level data file for LDAP, so LDAP won't start if it's missing. I have a cron job that saves this file in /var/lib/ipa/backup/dse.ldif. So if it's missing you can restore it from that copy. In one case I restored it by taking it from the corresponding production server.
 
