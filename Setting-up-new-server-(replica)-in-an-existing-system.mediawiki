@@ -116,6 +116,8 @@ You'll be prompted for keys twice. Currently hit CR, but it's possible you'd nee
 
 Obviously you should use the actual file names of your certificates. For the first file, I used the combined file, i.e. a file that starts with the system's cert, and then the intermediate certs.
 
+As soon as you think it's worked, add the other kdcs to /etc/sysconfig/nftables.lcsr and restart nftables. Otherwise sync won't work.
+
 Once a replica is set up, it should have the service credserv/HOST in its krb5.keytab. Make sure to add that service to the role "Rutgers Credserv Service".
 
 == PKINIT setup ==
