@@ -102,6 +102,7 @@ Now for IPA commands. If the servers you're setting up are in DNS, it's easy
 
 # make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and "ipa service-show HTTP/SERVER" and kill either one if it exists. If the install fails, do this before every reinstall
 # Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
+# make sure you have added the other servers to /etc/sysconfig/nftables.lcsr
 
 <pre>
 ipa-client-install
