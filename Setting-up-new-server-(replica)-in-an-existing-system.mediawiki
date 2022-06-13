@@ -25,6 +25,7 @@ I haven't put the IPA commands into Ansible because they depend upon the locatio
 # Verify you can do ssh linux-admin@host from where you have the ansible files
 # Put the certificate, intermediate file and key on the machine
 # Put /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab and /etc/scripts.keytab on the machine. They aren't in ansible for security reasons. (I think scripts may no longer be used, but I can't be sure.)
+# on krb1 only run the ansibleSetup role, because we need to be able to look at the hosts table for updating the Guacamole data
 
 == Ansible installation ==
 
