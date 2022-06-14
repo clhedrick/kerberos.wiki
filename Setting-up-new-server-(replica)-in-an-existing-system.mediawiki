@@ -16,6 +16,17 @@ kdc_ips should the IP addresses of the KDCs. If this is a test setup, it's the I
 
 I haven't put the IPA commands into Ansible because they depend upon the location of certificate files, and may differ if you're doing a test where DNS points to the production servers rather than your test servers.
 
+This page is out of order. The order to do things:
+* Do a normal Redhat server install, setup the network, and get licensing working.
+* Preliminary steps
+* Ansible kdc1.yml
+* IPA install
+* Post-install. That has to be done as admin or netid.admin.
+* Ansible kdc2.yml
+* PKINIT setup. That requires certificates, which is why it's not in Ansible.
+
+The system goes live once kdc2.yml is done. kdc1 creates firewall rules that prevent clients from seeing the system. kdc2 creates a cron job that put clients into the firewall. If we were actually using PKINIT, I'd do it before kdc2.
+
 == Preliminary steps ==
 
 # Before you take the system down, on another server, do "ipa-replica-manage del SERVER"
@@ -42,7 +53,7 @@ ansible-playbook -u linux-admin -k -K kdc2.yml --limit=krb1.cs.rutgers.edu --bec
 
 == Post-install steps ==
 
-These need to be done when kinit'ed as admin. That's why they're not in ansible
+These need to be done when kinit'ed as admin or netid.admin. That's why they're not in ansible
 
 1) If you're doing all 3 servers, you'll be left with the 3 talking to each other, but just pairwise. You'll need to connect the remaining two. First do this to see what the current setup is
 <pre>
@@ -119,9 +130,19 @@ You'll be prompted for keys twice. Currently hit CR, but it's possible you'd nee
 
 Obviously you should use the actual file names of your certificates. For the first file, I used the combined file, i.e. a file that starts with the system's cert, and then the intermediate certs.
 
+Next
+* Post-install section
+* ansible kdc2.yml
+* PKINIT setup
+
 == PKINIT setup ==
 
 If you find this section confusing, you can skip it. We're not currently using PKINIT for anything. It can be done right after ipa-replica-install, or you can wait and do it later.
+
+* mkdir /var/kerberos/certs
+* cp cert.pem /var/kerberos/certs/kdc.cert
+* cp privkey.pem /var/kerberos/certs/kdc.key
+* cp chain.pem /var/kerberos/certs/cacert.pam
 
 Now set up cerificates for pkinit. Unfortunately the normal commands don't let you do that using a commercial certificate. Edit /var/kerberos/krb5kdc/kdc.conf. Change two lines as follows
 <pre>
@@ -131,7 +152,6 @@ Now set up cerificates for pkinit. Unfortunately the normal commands don't let y
 ;  pkinit_anchors = FILE:/var/kerberos/krb5kdc/cacert.pem                                                                                
   pkinit_anchors = FILE:/var/kerberos/certs/cacert.pem
 </pre>
-But you'll need to get your certs into the files in /var/kerberos/certs. kdc.crt is the commercial cert for the KDC, without any CA certs. kdc.key is the corresponding key. cacert.pem is the CA certs, which in our case is normally called "intermed".
 
 Then "systemctl restart krb5kdc". To use this data, the client krb5.conf needs the following:
 <pre>
