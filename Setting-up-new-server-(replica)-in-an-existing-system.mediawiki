@@ -1,5 +1,7 @@
 Return to main: [[Kerberos]]
 
+This uses kdc1.yml, kdc2.yml and kdc-data. They are in clhedrick/kerberos-ansible. The rest of the repo is no longer maintained, but these files are up to date as of Jun 15, 2022, for RHEL 9.
+
 See Issues section at the end to see what went wrong in previous tries. With RHEL 9, things worked quite well.
 
 This page describes setting up a new server where you have access to an existing server with the data. That's called creating a replica. You can completely replace the servers by killing each one and recreating it as a replica. As long as one server with the data is always left you can kill the rest and recreate them.
