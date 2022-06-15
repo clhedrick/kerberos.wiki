@@ -1,10 +1,10 @@
 Return to main: [[Kerberos]]
 
-See Issues section at the end to see what went wrong last time.
+See Issues section at the end to see what went wrong in previous tries. With RHEL 9, things worked quite well.
 
 This page describes setting up a new server where you have access to an existing server with the data. That's called creating a replica. You can completely replace the servers by killing each one and recreating it as a replica. As long as one server with the data is always left you can kill the rest and recreate them.
 
-The process is mostly done using ansible. kdc1.yml starts with a minimal Centos 8 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff. See https://github.com/clhedrick/kerberos-ansible for the ansible setup. (It is missing our key tables, for obvious reasons. Those will have to come from the production servers.) (Our ansible setup has some extra things you won't need unless you're using our extra services. So look at the yml files to make sure they do what you want.) You'll also need the ansible host file. Here's what ours currently looks like:
+The process is mostly done using ansible. kdc1.yml starts with a minimal RHEL 9 installation and prepares it. Then you do the normal ipa install commands. kdc2.yml then adds the Rutgers stuff. See https://github.com/clhedrick/kerberos-ansible for the ansible setup. (It is missing our key tables, for obvious reasons. Those will have to come from the production servers.) (Our ansible setup has some extra things you won't need unless you're using our extra services. So look at the yml files to make sure they do what you want.) You'll also need the ansible host file. Here's what ours currently looks like:
 <pre>
 krb1.cs.rutgers.edu
 krb2.cs.rutgers.edu
@@ -33,12 +33,15 @@ The system goes live once kdc2.yml is done. kdc1 creates firewall rules that pre
 # subscription-manager unregister
 # after you take it down, on another system do "ipa-replica-manage del SERVER"
 
-After redhat installation
+After redhat installation (I recommend using the server software option, not server with GUI)
 
-# At some point change linux-admin and root passwords to special kerberos ones
-# Install python3
+# get networking to work: nmcli c edit INTERFACE and setup ip address, gateway and DNS.
+# subscription-manager register.  user and password for our subscription are in 1password
+# I used the RHEL web interface to add subscriptions for RHEL Linux to the server. We have two servers with the same hostname. Doing it with subscription-manager confused things.
+# Add linux-admin with password from 1password.
+# Install python3 if needed, though it came with RHEL server 9.
 # Verify you can do ssh linux-admin@host from where you have the ansible files
-# Put the certificate, intermediate file and key on the machine
+# Put the certificate, chain, and key on the machine. Note that Internet 2 gives you a bad chain. I used the first cert from chain.pem and replaced the rest with the current self-signed cert for " C = US, ST = New Jersey, L = Jersey City, O = The USERTRUST Network, CN = USERTrust RSA Certification Authority" There should only be 2 certs in chain.pem. Once chain.pem is right "cat cert.pem chain.pem > fullchain.pem"
 # Put /etc/krb5.anonymous.keytab and /etc/krb5.tgt.keytab and /etc/scripts.keytab on the machine. They aren't in ansible for security reasons. (I think scripts may no longer be used, but I can't be sure.)
 # on krb1 only run the ansibleSetup role, because we need to be able to look at the hosts table for updating the Guacamole data
 
@@ -89,7 +92,7 @@ passSyncManagersDNs: uid=hedrick.admin,cn=users,cn=accounts,dc=cs,dc=rutgers,dc=
 
 </pre>
 
-4) Installing a new replica leaves it without the randomly chosen range for new UIDs and GIDs. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
+4) Installing a new replica could leave it without the randomly chosen range for new UIDs and GIDs, though for RHEL 9 it was OK. It will assign one automatically the first time you create a user or group. Hopefully it will pick something reasonable. If not, you may want to put back the old range that you saved from "ipa-replica-manage dnarange-show".
 
 <pre>
 ipa group-add tempgroup
@@ -115,18 +118,19 @@ On the new KDC
 
 Now for IPA commands. If the servers you're setting up are in DNS, it's easy
 
-# make sure there are no vestiges of the old server. on other host "ipa-replica-manage del SERVER", "ipa host-del SERVER", and do "ipa service-show ldap/SERVER" and "ipa service-show HTTP/SERVER" and kill either one if it exists. If the install fails, do this before every reinstall
+# make sure there are no vestiges of the old server. For RHEL 9, "ipa host-del SERVER" did it.
 # Make sure you don't have any kerberos tickets, "kdestroy -A". If the install fails, do this every time before a reinstall.
 # make sure you have added the other servers to /etc/sysconfig/nftables.lcsr
+# fullchain is a file with the cert first and then the chain. See above for issues we had. I had to fix up fullchain.pem
 
 <pre>
 ipa-client-install
 ; in a reinstall you may need ipa-client-setup --force-join
 ipa-replica-install \
-    --dirsrv-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.pem \
-    --dirsrv-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.key \
-    --http-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.pem \
-    --http-cert-file /etc/ssl/krb2_cs_rutgers_edu_ssl/krb2_cs_rutgers_edu.key \
+    --dirsrv-cert-file /root/fullchain.pem \
+    --dirsrv-cert-file /root/privkey.pem \
+    --http-cert-file /root/fullchain.pem \
+    --http-cert-file /root/privkey.pem \
     --no-pkinit [possibly --skip-conncheck]
 </pre>
 You'll be prompted for keys twice. Currently hit CR, but it's possible you'd need to use the "kerberos / ldap key for certs" in 1Password.
@@ -170,13 +174,7 @@ To test it, do "kinit -n".
 
 I set up a test copy of our 3 servers by duplicating snapshots of the production servers. The issue here is that the hostnames of the KDCs are built into a lot of the LDAP data. There's no practical way to rename a KDC. So instead I set up the tests systems to think they're the actual KDC hosts.
 
-If you're testing this process for one KDC, this is easy. You just add your IP address with the name of the host you're pretending to be in /etc/hosts. But if your information isn't correct in DNS, you'll need to use the long form of ipa-client-install:
-<pre>
-ipa-client-install --domain=cs.rutgers.edu --server=XXXX --realm=CS.RUTGERS.EDU
-</pre>
-where xxxx is the server you're going to get data from. To avoid touching the production servers, I bring up a copy of one of the KDCs, editing /etc/hosts to have the IP address of the fake copy, and then point the test server at that copy. For safety, I make sure that the firewall rules on the production server don't allow connections from the test servers.
-
-For a full test, you can set up your own DNS server that has entries for your test servers. Our current ubuntu systems use systemd-resolved. To use such a system as a fake DNS server, add to /etc/systemd/resolved.conf
+If you're testing this process for one KDC, this is easy. You just add your IP address with the name of the host you're pretending to be in /etc/hosts. But if your information isn't correct in DNS, you'll need to use a special DNS server that defines krb1, krb2 and krb4 to be the test systems. Our current ubuntu systems use systemd-resolved. To use such a system as a fake DNS server, add to /etc/systemd/resolved.conf
 
 <pre>
 ReadEtcHosts=yes
@@ -187,7 +185,10 @@ where 128.6.26.16 is the address of that system. Then add the fake krb1, 2, and 
 
 Restart systemd-resolved.
 
-Once you have the system set up with the hostname of the real KDC you should be able to start ipa as normal. I've only seen one issue. Sometimes when starting from a snapshot, /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif is missing. This is the top-level data file for LDAP, so LDAP won't start if it's missing. I have a cron job that saves this file in /var/lib/ipa/backup/dse.ldif. So if it's missing you can restore it from that copy. In one case I restored it by taking it from the corresponding production server.
+* Obviously you have to configure networking to have the IP addresses of the fake servers.
+* Make sure to change /etc/sysconfig/nftables.conf to have the right IP address for the other servers or you won't be able to talk between the servers.
+* Sometimes when starting from a snapshot, /etc/dirsrv/slapd-CS-RUTGERS-EDU/dse.ldif is missing. This is the top-level data file for LDAP, so LDAP won't start if it's missing. I have a cron job that saves this file in /var/lib/ipa/backup/dse.ldif. So if it's missing you can restore it from that copy. In one case I restored it by taking it from the corresponding production server.
+* If you're starting from a snapshot, kinit as an admin user, and use "ipa-replica-manage list -v krbX.cs.rutgers.edu" for all 3 servers to verify that replication is in sync. There's a good chance you'll have to resync by doing ipa-replace-manage re-initialize --from ... You may need to do it a few times, until you're in sync, because it's not always clear which server to use.
 
 == Clearing remains of old servers ==
 
