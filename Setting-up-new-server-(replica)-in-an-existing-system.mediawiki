@@ -31,6 +31,9 @@ The system goes live once kdc2.yml is done. kdc1 creates firewall rules that pre
 
 # Before you take the system down, on another server, do "ipa-replica-manage del SERVER"
 # On the old system, before you take it down, do "ipa-replica-manage dnarange-show" and save the results
+# subscription-manager unregister
+
+After redhat installation
 
 # At some point change linux-admin and root passwords to special kerberos ones
 # Install python3
