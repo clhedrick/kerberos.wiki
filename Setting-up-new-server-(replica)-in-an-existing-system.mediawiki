@@ -140,7 +140,7 @@ Next
 If you find this section confusing, you can skip it. We're not currently using PKINIT for anything. It can be done right after ipa-replica-install, or you can wait and do it later.
 
 * mkdir /var/kerberos/certs
-* cp cert.pem /var/kerberos/certs/kdc.cert
+* cp cert.pem /var/kerberos/certs/kdc.crt
 * cp privkey.pem /var/kerberos/certs/kdc.key
 * cp chain.pem /var/kerberos/certs/cacert.pam
 
