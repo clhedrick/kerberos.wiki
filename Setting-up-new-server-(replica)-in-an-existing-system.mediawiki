@@ -142,7 +142,7 @@ If you find this section confusing, you can skip it. We're not currently using P
 * mkdir /var/kerberos/certs
 * cp cert.pem /var/kerberos/certs/kdc.crt
 * cp privkey.pem /var/kerberos/certs/kdc.key
-* cp chain.pem /var/kerberos/certs/cacert.pam
+* cp chain.pem /var/kerberos/certs/cacert.pem
 
 Now set up cerificates for pkinit. Unfortunately the normal commands don't let you do that using a commercial certificate. Edit /var/kerberos/krb5kdc/kdc.conf. Change two lines as follows
 <pre>
