@@ -488,6 +488,27 @@ Creating password policy for hadoop users. By default if we create a user and ge
 
 ipa pwpolicy-add nochange --maxlife=0 --minlife=0 --history=0 --minclasses=1 --minlength=10 --maxfail=10 --failinterval=60 --lockouttime=600
 
+===SID generation===
+
+IPA now uses Microsoft-style SIDs. They set up a mapping from the UIDs and GIDs that they generate to SIDs. But we have old UIDs and GIDs that aren't specified in their mapping. With default settings, Kerberos won't get you get a ticket if you don't have a SID. To fix this:
+
+<pre>
+ipa idrange-add CS.RUTGERS.EDU_low_id_range --base-id=1 --range-size=200000 --ri
+d-base=200000000 --secondary-rid-base=300000000
+ipa idrange-add CS.RUTGERS.EDU_mid_id_range --base-id=600000 --range-size=200000
+ --rid-base=400000000  --secondary-rid-base=500000000
+
+ipa config-mod --add-sids --enable-sid
+</pre>
+
+The ipa config-mod --add-sldapsearch -b cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu '(&(gidnumber=*)(!(ipaNTSecurityIdentifier=*)))'
+ids runs a task that adds SIDs that aren't there. Check /var/log/dirsrv/slapd-CS-RUTGERS-EDU/errors to make sure it worked. If you have the same number that's both a UID and GID, it's supposed to use the secondary RID base for one of them to maintain uniqueness. Initially that didn't work. I got errors for the overlap and had to fix the SIDs manually. In a test with a newer version that problem didn't exist. Try
+<pre>
+ldapsearch -b cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu '(&(uid=*)(!(ipaNTSecurityIdentifier=*)))'
+ldapsearch -b cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu '(&(gidnumber=*)(!(ipaNTSecurityIdentifier=*)))'
+<pre>
+to make sure all were converted.
+
 ===DHCP schema===
 
 To support DHCP, loaded the schema. From a system with a copy of the ISC DHCP server installed, there's a file /etc/openldap/schema/dhcp.schema. It is the schema in Openldap format.
