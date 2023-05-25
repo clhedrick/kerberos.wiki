@@ -223,6 +223,16 @@ For mysite.crt use just the server cert. It will fail if you include the chain, 
 
 The command doesn't recognize alternate subjects. So you can't use the same certificate for all 3 servers.
 
+Compare chain.pem with the old one. At the moment we're using InCommon, which is signed by UserTrust. UserTrust goes to 2038. But Incommon will expire in Oct 2024. It looks like if you need to update the incommon cert, you pull apart chain.pem, get just that cert and then do
+
+<pre>
+ipa-cacert-manage install -t C,, FILE
+ipa-certupdate
+update-ca-trust
+</pre>
+
+I think update-ca-trust may not be needed. ipa-certupdate should only be needed on one system, but documentation on all of this is very unclear.
+
 See if the CA's cert chain has changed. Get the intermediate file for the new cert and break it into separate certs. Now do
 * certutil  -d /etc/ipa/nssdb/ -L
 to see the current chain. This may have other stuff in it too. At the moment the chain is addtrust, usertrust, and internet2. Look at each one with a command like
