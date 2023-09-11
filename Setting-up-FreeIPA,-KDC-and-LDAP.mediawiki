@@ -191,13 +191,10 @@ ipa permission-mod should do this, but I couldn't make it work for more than one
 This is needed for the feed script to be able to update all properties. I'm running it as
 User Administrator, not Admin
 
-turn off creation of private groups, because they conflict with normal ones
-if you don't do that, the system will create a private group for every
-user. But you can't see it in a normal group listing, and you can't delete
-it without deleting the user, so nis sync won't work
+turn on creation of private groups. We currently expect that.
 
 <pre>
-ipa-managed-entries -e "UPG Definition" disable
+ipa-managed-entries -e "UPG Definition" enable
 ipa-managed-entries -e "NGP Definition" disable
 systemctl restart dirsrv.target
 </pre>
