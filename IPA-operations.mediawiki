@@ -248,7 +248,7 @@ ipa-certupdate
 </pre>
 You need to do this separately for each cert in the chain that's not already there, start with the cert for the top level CA.
 
-In 2024 I had to update the main Comodo root cert. It is still SHA1, so to avoid the system rejecting it I had to edit /etc/crypto-policies/back-ends/nss.config and add SHA1 to the list of acceptable encryption types. I didn't actually use -t C,, for updates that year. Not sure why that worked. This is all voodoo as far as I can tell.
+In 2024 I had to update the main Comodo root cert. It is still SHA1, so to avoid the system rejecting it I had to edit /etc/crypto-policies/back-ends/nss.config and add SHA1 to the list of acceptable encryption types.
 
 Once the chain is OK, you can import the new cert for the server:
 <pre>
