@@ -485,6 +485,17 @@ Creating password policy for hadoop users. By default if we create a user and ge
 
 ipa pwpolicy-add nochange --maxlife=0 --minlife=0 --history=0 --minclasses=1 --minlength=10 --maxfail=10 --failinterval=60 --lockouttime=600
 
+To allow NFS servers to see the key table with their existing nfs keys.
+
+<pre>
+dn: cn=computers,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add:aci
+aci: (targetfilter=(objectClass=csRutgersEduPerson))(targetattr="csRutgersEduCredservKeytab")(target="ldap:///cn=computers,cn=accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Read Own Keytab"; allow (read) (userattr="managedBy#USERDN"); )
+</pre>
+
+The entry must be modified by admin to have objectclass=csRutgersEduPerson and then the csRutgersEduCredservKeytab entry itself
+
 ===SID generation===
 
 IPA now uses Microsoft-style SIDs. They set up a mapping from the UIDs and GIDs that they generate to SIDs. But we have old UIDs and GIDs that aren't specified in their mapping. With default settings, Kerberos won't get you get a ticket if you don't have a SID. To fix this:
