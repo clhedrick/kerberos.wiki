@@ -495,6 +495,16 @@ aci: (targetfilter=(objectClass=csRutgersEduPerson))(targetattr="csRutgersEduCre
 </pre>
 
 The entry must be modified by admin to have objectclass=csRutgersEduPerson and then the csRutgersEduCredservKeytab entry itself
+To allow setting up constrainted delegation
+
+ipa permission-add "Rutgers delegations" --subtree=cn=s4u2proxy,cn=etc,dc=cs,dc=rutgers,dc=edu --right=all --attrs="*"
+ipa privilege-add "Rutgers delegation privilege"
+ipa privilege-add-permission "Rutgers delegation privilege" --permissions="Rutgers delegations"
+ipa role-add "Rutgers delegation manager"
+ipa role-add-privilege "Rutgers delegation manager" --privileges="Rutgers delegation privilege"
+ipa role-add-member "Rutgers delegation manager" --services=http/services.cs.rutgers.edu
+
+But the last will be done by ansible setup for new servers
 
 ===SID generation===
 
