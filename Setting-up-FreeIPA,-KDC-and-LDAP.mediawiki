@@ -508,6 +508,10 @@ ipa privilege-add-permission "Rutgers delegation privilege" --permissions="Rutge
 ipa role-add "Rutgers delegation manager"
 ipa role-add-privilege "Rutgers delegation manager" --privileges="Rutgers delegation privilege"
 ipa role-add-member "Rutgers delegation manager" --services=http/services.cs.rutgers.edu
+ipa permission-add "Rutgers read delegations" --subtree=cn=s4u2proxy,cn=etc,dc=cs,dc=rutgers,dc=edu --right={read,search,compare} --attrs="*"
+ipa privilege-add "Rutgers read delegation privilege"
+ipa privilege-add-permission "Rutgers read delegation privilege" --permissions="Rutgers read delegations"
+ipa role-add-privilege "Rutgers read group creator" --privileges="Rutgers read delegation privilege"
 </pre>
 
 But the last will be done by ansible setup for new servers
