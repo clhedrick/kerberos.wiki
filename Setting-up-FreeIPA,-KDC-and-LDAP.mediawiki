@@ -516,6 +516,11 @@ ipa role-add-privilege "Rutgers read group creator" --privileges="Rutgers read d
 
 But the last will be done by ansible setup for new servers
 
+Allow user to read their own radius info, needed for the sudo otp script
+<pre>
+ipa selfservice-add "read own radius" --permissions=read --attrs={ipatokenRadiusConfigLink,ipatokenRadiusUserName}
+</pre>
+
 ===SID generation===
 
 IPA now uses Microsoft-style SIDs. They set up a mapping from the UIDs and GIDs that they generate to SIDs. But we have old UIDs and GIDs that aren't specified in their mapping. With default settings, Kerberos won't get you get a ticket if you don't have a SID. To fix this:
