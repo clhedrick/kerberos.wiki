@@ -521,6 +521,16 @@ Allow user to read their own radius info, needed for the sudo otp script
 ipa selfservice-add "read own radius" --permissions=read --attrs={ipatokenRadiusConfigLink,ipatokenRadiusUserName}
 </pre>
 
+Allow hosts to see radius info; needed to do DUO for radius users
+<pre>
+dn: cn=users,cn=accounts,dc=cs,dc=rutgers,dc=edu
+changetype: modify
+add: aci
+aci: (targetfilter=(objectClass=inetorgperson))(targetattr="ipatokenRadiusConfigLink||ipatokenRadiusUserName") (version 3.0;
+ acl "Allow hosts to see radius attrs"; allow (read,search)
+ userdn = "ldap:///fqdn=*.edu,cn=computers,cn=accounts,dc=cs,dc=rutgers,dc=edu" ; )
+</pre>
+
 ===SID generation===
 
 IPA now uses Microsoft-style SIDs. They set up a mapping from the UIDs and GIDs that they generate to SIDs. But we have old UIDs and GIDs that aren't specified in their mapping. With default settings, Kerberos won't get you get a ticket if you don't have a SID. To fix this:
