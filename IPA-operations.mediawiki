@@ -248,6 +248,15 @@ ipa-certupdate
 </pre>
 You need to do this separately for each cert in the chain that's not already there, start with the cert for the top level CA.
 
+It's not obvious from docs, but ipa-cacert-manage updates a list of certs in LDAP. It only has to be done on one server. ipa-certupdate applies the certs from LDAP to the local configs. It must be done on each server.
+
+There's also a delete command. As of RHEL 9.7, things will fail if there are any out of date CA certs in the chain, even if new ones have been added. Various problems came when trying to delete them, but eventually the following worked:
+<pre>
+ipa-cacert-manage prune -f
+ipa-certupdate
+</pre>
+Prune removes all expired certs.
+
 In 2024 I had to update the main Comodo root cert. It is still SHA1, so to avoid the system rejecting it I had to edit /etc/crypto-policies/back-ends/nss.config and add SHA1 to the list of acceptable encryption types.
 
 Once the chain is OK, you can import the new cert for the server:
