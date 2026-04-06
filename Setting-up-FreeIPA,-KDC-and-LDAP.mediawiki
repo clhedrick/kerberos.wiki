@@ -413,7 +413,7 @@ aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||date
  OfCreate||dateOfModify")(target="ldap:///cn=groups,cn=accounts,dc=cs,dc=rutge
  rs,dc=edu") (version 3.0; acl "Modify Own Group"; allow (all) (userattr="crea
  torsName#USERDN" or userattr="owner#USERDN"); )
-aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||owner||host
+aci: (targetfilter=(objectClass=groupOfNames))(targetattr="member||membermanager||owner||host
  ||businesscategory||dateOfCreate||dateOfModify")(target="ldap:///cn=groups,cn
  =accounts,dc=cs,dc=rutgers,dc=edu") (version 3.0; acl "Modify Own Group"; all
  ow (all) (userattr="creatorsName#USERDN" or userattr="owner#USERDN") and grou
